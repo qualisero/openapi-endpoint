@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The code generator now uses `openapi-typesafe` 1.0.0-rc.16 instead of `openapi-typescript`, which is unmaintained and crashes when the project's `typescript` is 7.x. The generated `paths` / `operations` / `components` shape is unchanged. The file header of `openapi-types.ts` now names `openapi-typesafe`. The dependency is pinned to a release candidate; a later release moves to 1.0.0. ([#163](https://github.com/qualisero/openapi-endpoint/issues/163))
+- The code generator now uses `openapi-typesafe` 1.0.0-rc.16 instead of `openapi-typescript`, which is unmaintained and crashes when the project's `typescript` is 7.x. The generated `paths` / `operations` / `components` shape is unchanged. The file header of `openapi-types.ts` and the JSDoc comments on discriminator properties now name `openapi-typesafe`. The dependency is pinned to a release candidate; a later release moves to 1.0.0. ([#163](https://github.com/qualisero/openapi-endpoint/issues/163))
 - **Breaking:** the package now declares `engines.node >=22.12.0`. Installs on older Node.js warn, or fail with `engine-strict`.
 - The bundled `prettier` dependency now requires 3.10.1 or later. Development tooling is upgraded to ESLint 10, Vitest 5, jsdom 31 and TypeScript 6.
 
