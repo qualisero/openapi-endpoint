@@ -1,6 +1,6 @@
 {
   "name": "@qualisero/openapi-endpoint",
-  "version": "0.28.2",
+  "version": "0.29.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/qualisero/openapi-endpoint.git"
@@ -61,7 +61,7 @@
     "vue": ">=3.3"
   },
   "dependencies": {
-    "openapi-typescript": "^7.9.1",
+    "openapi-typesafe": "1.0.0-rc.16",
     "prettier": "^3.6.2"
   },
   "devDependencies": {
@@ -93,5 +93,8 @@
     "endOfLine": "lf"
   },
   "license": "MIT",
-  "author": ""
+  "author": "",
+  "engines": {
+    "node": ">=22.12.0"
+  }
 }

@@ -1,7 +1,7 @@
 # OpenApiEndpoint
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.28.2)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
-[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20260827)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.29.0)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
+[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20261130)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/openapi-endpoint/)
 
@@ -40,6 +40,8 @@ await createPet.mutateAsync({ data: { name: 'Fluffy', species: 'cat' } })
 ```bash
 npm install @qualisero/openapi-endpoint
 ```
+
+The code generator requires Node.js 22.12 or later. It runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 
 ## Code Generation
 
@@ -85,7 +87,7 @@ Run `openapi-codegen` with no arguments to discover and use the config automatic
 
 - `--enum-case <pascal|const>` — Enum label casing (default: `pascal`)
 - `--emit-value-schemas [request|all]` — Emit JSON Schema constraints (default: off)
-- `--default-non-nullable <true|false>` — Forward to openapi-typescript (default: `true`). Note: `defaultNonNullable: true` is only sound for responses; it makes PATCH request bodies non-optional when they carry `default: null`, which is usually incorrect. The default will flip to `false` in the next major version.
+- `--default-non-nullable <true|false>` — Forward to openapi-typesafe (default: `true`). Note: `defaultNonNullable: true` is only sound for responses; it makes PATCH request bodies non-optional when they carry `default: null`, which is usually incorrect. The default will flip to `false` in the next major version.
 - `--use-strict-response` — Use `ApiResponseStrict` (only readonly/required fields required) instead of `ApiResponse` (all fields required)
 
 Generated files:

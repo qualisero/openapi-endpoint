@@ -3,7 +3,7 @@ import * as path from 'path'
 import * as prettier from 'prettier'
 import typescriptPlugin from 'prettier/plugins/typescript'
 import estreePlugin from 'prettier/plugins/estree'
-import openapiTS, { astToString, COMMENT_HEADER } from 'openapi-typescript'
+import openapiTS, { astToString, COMMENT_HEADER } from 'openapi-typesafe'
 import { HttpMethod } from './types.js'
 import { toPascalCase, buildMemberLabelMap, type EnumCase } from './enum-naming.js'
 import { toJsonSchema, collectRefNames } from './json-schema-convert.js'
@@ -217,12 +217,12 @@ async function fetchOpenAPISpec(input: string): Promise<string> {
 }
 
 async function generateTypes(openApiSpec: OpenAPISpec, outputDir: string, defaultNonNullable: boolean): Promise<void> {
-  console.log('🔨 Generating TypeScript types using openapi-typescript...')
+  console.log('🔨 Generating TypeScript types using openapi-typesafe...')
 
   const typesOutputPath = path.join(outputDir, 'openapi-types.ts')
   const ast = await openapiTS(openApiSpec as unknown as Parameters<typeof openapiTS>[0], { defaultNonNullable })
   const raw = COMMENT_HEADER + astToString(ast)
-  // Strip Record<string, never> sentinel from union types (openapi-typescript
+  // Strip Record<string, never> sentinel from union types (openapi-typesafe
   // rendering artifact for empty-properties schemas in anyOf/oneOf groups).
   const stripped = stripRecordStringNeverFromUnions(raw)
   if (stripped !== raw) {
@@ -1786,7 +1786,7 @@ Options:
                                 format keywords are emitted by design. (default: off)
                                 'request' = emit requestSchemas only (default when flag is present)
                                 'all'     = emit requestSchemas + first 2xx responseSchemas per operation
-  --default-non-nullable BOOL   Whether openapi-typescript treats properties with a 'default' as non-optional
+  --default-non-nullable BOOL   Whether openapi-typesafe treats properties with a 'default' as non-optional
                                 (default: true — current behaviour; will flip to false in the next major version)
                                 Only sound for responses ("the server fills the default"). For request bodies,
                                 defaultNonNullable:true makes PATCH group fields non-optional, which is incorrect.
@@ -2031,7 +2031,7 @@ function generateApiOperationsContent(
     .map((id) => `  ${id}: { path: '${operationMap[id].path}', method: HttpMethod.${operationMap[id].method} },`)
     .join('\n')
 
-  // Type helpers — now use openapi-typescript `operations` directly (not OpenApiOperations)
+  // Type helpers — now use openapi-typesafe `operations` directly (not OpenApiOperations)
   const typeHelpers = `
 type AllOps = keyof operations
 

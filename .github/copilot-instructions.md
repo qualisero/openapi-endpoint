@@ -102,7 +102,7 @@ api.debug() // Debug utility
 **Dev Dependencies**:
 
 - `typescript`: ^5.9.2 - TypeScript compiler
-- `openapi-typescript`: ^7.9.1 - OpenAPI type generation
+- `openapi-typesafe`: 1.0.0-rc.16 - OpenAPI type generation
 - `@types/node`: ^24.7.0 - Node.js type definitions
 
 ### Code Change Workflow - MANDATORY STEPS
