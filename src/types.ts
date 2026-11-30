@@ -600,9 +600,9 @@ export type Writable<T> = T extends (infer E)[]
       ? T extends ((...args: never[]) => unknown) | Date | Blob | File
         ? T
         : {
-            -readonly [K in keyof T as IfEquals<Pick<T, K>, { -readonly [Q in K]: T[K] }, false, true> extends false
-              ? K
-              : never]: Writable<T[K]>
+            -readonly [
+              K in keyof T as IfEquals<Pick<T, K>, { -readonly [Q in K]: T[K] }, false, true> extends false ? K : never
+            ]: Writable<T[K]>
           }
       : T
 

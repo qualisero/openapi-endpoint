@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The code generator now uses `openapi-typesafe` 1.0.0-rc.16 instead of `openapi-typescript`, which is unmaintained and crashes when the project's `typescript` is 7.x. The generated `paths` / `operations` / `components` shape is unchanged. The file header of `openapi-types.ts` now names `openapi-typesafe`. The dependency is pinned to a release candidate; a later release moves to 1.0.0. ([#163](https://github.com/qualisero/openapi-endpoint/issues/163))
 - Node.js 22.12 or later is required to run the code generator.
+- The bundled `prettier` dependency now requires 3.10.1 or later. Development tooling is upgraded to ESLint 10, Vitest 5, jsdom 31 and TypeScript 6.
 
 ### Fixed
 

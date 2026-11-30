@@ -101,9 +101,9 @@ api.debug() // Debug utility
 
 **Dev Dependencies**:
 
-- `typescript`: ^5.9.2 - TypeScript compiler
+- `typescript`: ^6.0.3 - TypeScript compiler
 - `openapi-typesafe`: 1.0.0-rc.16 - OpenAPI type generation
-- `@types/node`: ^24.7.0 - Node.js type definitions
+- `@types/node`: ^24.19.4 - Node.js type definitions
 
 ### Code Change Workflow - MANDATORY STEPS
 
@@ -150,10 +150,10 @@ npm run check   # Final verification before commit
 
 - **Current Version**: 0.3.5
 - **Node.js**: Compatible with modern Node.js versions
-- **TypeScript**: 5.9.2 with strict mode enabled
-- **Linting**: ESLint 9.37.0 with TypeScript integration
-- **Formatting**: Prettier 3.6.2 with consistent configuration
-- **Testing**: Vitest 3.2.4 with jsdom environment
+- **TypeScript**: 6.0.3 with strict mode enabled
+- **Linting**: ESLint 10.16.0 with TypeScript integration
+- **Formatting**: Prettier 3.10.1 with consistent configuration
+- **Testing**: Vitest 5.1.2 with jsdom environment
 
 ### Building and Testing
 

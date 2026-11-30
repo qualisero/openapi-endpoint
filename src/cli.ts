@@ -202,7 +202,7 @@ async function fetchOpenAPISpec(input: string): Promise<string> {
       const content = await response.text()
       return content
     } catch (error) {
-      throw new Error(`Failed to fetch OpenAPI spec from URL: ${error}`)
+      throw new Error(`Failed to fetch OpenAPI spec from URL: ${error}`, { cause: error })
     }
   } else {
     // Local file
@@ -289,7 +289,7 @@ function generateOperationId(
   const isCollection = pathUrl.endsWith('/')
 
   // Determine prefix based on method and whether it's a collection or single resource
-  let prefix = ''
+  let prefix: string
   switch (methodLower) {
     case 'get':
       // GET on file extension -> get, GET on collection -> list, GET on resource -> get
