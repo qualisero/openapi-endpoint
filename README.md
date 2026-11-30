@@ -41,7 +41,7 @@ await createPet.mutateAsync({ data: { name: 'Fluffy', species: 'cat' } })
 npm install @qualisero/openapi-endpoint
 ```
 
-The code generator requires Node.js 22.12 or later. It runs with TypeScript 5.4 through 7, or with no `typescript` installed.
+The package requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 
 ## Code Generation
 

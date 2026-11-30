@@ -60,6 +60,7 @@ jobs:
         if: steps.pre-release-check.outputs.should-publish == 'true'
         with:
           node-version: '22'
+          check-latest: true
           registry-url: 'https://registry.npmjs.org'
 
       - run: npm ci

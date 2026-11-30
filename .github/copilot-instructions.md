@@ -99,10 +99,14 @@ api.debug() // Debug utility
 - `@tanstack/vue-query`: ^5.90.2 - Data fetching and caching
 - `axios`: ^1.12.2 - HTTP client
 
+**Runtime Dependencies**:
+
+- `openapi-typesafe`: 1.0.0-rc.16 - OpenAPI type generation
+- `prettier`: ^3.10.1 - Formats generated code
+
 **Dev Dependencies**:
 
 - `typescript`: ^6.0.3 - TypeScript compiler
-- `openapi-typesafe`: 1.0.0-rc.16 - OpenAPI type generation
 - `@types/node`: ^24.19.4 - Node.js type definitions
 
 ### Code Change Workflow - MANDATORY STEPS
@@ -149,7 +153,7 @@ npm run check   # Final verification before commit
 ### Current Project State (Updated 2025-01-11)
 
 - **Current Version**: 0.3.5
-- **Node.js**: Compatible with modern Node.js versions
+- **Node.js**: 22.12 or later for the package; development tooling needs 22.22.2 or later (jsdom 31)
 - **TypeScript**: 6.0.3 with strict mode enabled
 - **Linting**: ESLint 10.16.0 with TypeScript integration
 - **Formatting**: Prettier 3.10.1 with consistent configuration
