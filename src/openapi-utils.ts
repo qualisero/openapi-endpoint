@@ -1,6 +1,13 @@
 import { computed, toValue, type ComputedRef } from 'vue'
 import type { MaybeRefOrGetter } from '@vue/reactivity'
 
+import type { EndpointConfig } from './types'
+
+// Stable operation identity: operationId, or "METHOD /path" when absent
+export function operationIdentity(config: EndpointConfig): string {
+  return config.operationId ?? `${config.method} ${config.path}`
+}
+
 // Helper to resolve path parameters in a URL path
 export function resolvePath(
   path: string,

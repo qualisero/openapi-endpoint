@@ -1,7 +1,7 @@
 # OpenApiEndpoint
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.29.0)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
-[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20261130)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.30.0)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
+[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20261223)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/openapi-endpoint/)
 
@@ -229,6 +229,32 @@ const mutation = api.updatePet.useMutation({ petId: '1' }, { scope: { id: 'my-sc
 **Deferred path params caveat:** when path parameters are supplied at `mutateAsync` time rather than hook time, the scope id falls back to the path template (e.g. `serialize:PATCH:/api/contract/{contract_id}`), serialising all mutations of that operation regardless of target resource. For per-resource granularity, supply path parameters at hook-creation time or use a string scope.
 
 **Explicit `scope` always wins:** if both `scope` and `serialize` are set, `scope` takes precedence and a warning is logged.
+
+### Mutation keys
+
+Every mutation has the constant key `[operationId]`. Generated mutations expose it as `api.someOp.mutationKey`, so separate components can see each other's pending calls via TanStack's `useIsMutating` / `useMutationState`:
+
+```ts
+import { useIsMutating } from '@tanstack/vue-query'
+
+// Any call to this operation, no setup needed
+const anyUpdating = useIsMutating({ mutationKey: api.updatePet.mutationKey })
+
+// One resource: pass the same key on both sides
+const mutationKey = [...api.updatePet.mutationKey, { petId }] // petId is a ref
+const updatePet = api.updatePet.useMutation({ petId }, { mutationKey })
+const isUpdating = useIsMutating({ mutationKey })
+```
+
+A caller `mutationKey` (plain, ref or computed) replaces the default; start it with the operation's key so operation-level filters still match.
+
+Limits:
+
+- A per-resource key that changes resets the hook: `isPending` and `data` clear, while the request itself continues. The default key is constant and never resets.
+- Ids must have the same type on both sides: `1` does not match `'1'`.
+- Without a `queryClient` argument, `useIsMutating` uses the app's injected client. It must be the one passed to `createApiClient`.
+- `setMutationDefaults` cannot override `mutationFn`, `onSuccess`, `onSettled` or `meta`, because the hook sets them.
+- `api.someOp.mutationKey` appears after regenerating the client. The default key and the `mutationKey` option work without regenerating.
 
 ### Global error policy
 

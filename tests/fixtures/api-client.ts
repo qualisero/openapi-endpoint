@@ -299,7 +299,7 @@ function _queryWithParams<Op extends AllOps>(
  */
 function _mutationNoParams<Op extends AllOps>(
   base: _Config,
-  cfg: { path: string; method: HttpMethod; listPath: string | null; operationId?: string },
+  cfg: { path: string; method: HttpMethod; listPath: string | null; operationId: string },
   enums: Record<string, unknown>,
 ) {
   type RequestBody = ApiRequest<Op>
@@ -333,6 +333,11 @@ function _mutationNoParams<Op extends AllOps>(
      * @returns Mutation result object
      */
     useMutation,
+    /**
+     * Stable mutation key for this operation: `[operationId]`.
+     * Use it with `useIsMutating({ mutationKey })` or `queryClient.isMutating({ mutationKey })`.
+     */
+    mutationKey: [cfg.operationId] as const,
     enums,
   } as const
 }
@@ -343,7 +348,7 @@ function _mutationNoParams<Op extends AllOps>(
  */
 function _mutationWithParams<Op extends AllOps>(
   base: _Config,
-  cfg: { path: string; method: HttpMethod; listPath: string | null; operationId?: string },
+  cfg: { path: string; method: HttpMethod; listPath: string | null; operationId: string },
   enums: Record<string, unknown>,
 ) {
   type PathParams = ApiPathParams<Op>
@@ -400,6 +405,11 @@ function _mutationWithParams<Op extends AllOps>(
      * @returns Mutation result object
      */
     useMutation: _impl as _UseMutation,
+    /**
+     * Stable mutation key for this operation: `[operationId]`.
+     * Use it with `useIsMutating({ mutationKey })` or `queryClient.isMutating({ mutationKey })`.
+     */
+    mutationKey: [cfg.operationId] as const,
     enums,
   } as const
 }
@@ -414,6 +424,7 @@ function _mutationWithParams<Op extends AllOps>(
  * Each operation in the spec is a property of the returned object:
  * - GET/HEAD/OPTIONS → `api.opName.useQuery(...)`
  * - POST/PUT/PATCH/DELETE → `api.opName.useMutation(...)`
+ * - POST/PUT/PATCH/DELETE → `api.opName.mutationKey`
  * - All operations → `api.opName.enums.fieldName.Value`
  *
  * @example
