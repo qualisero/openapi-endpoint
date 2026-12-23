@@ -1,4 +1,4 @@
-import { computed, ref, toValue, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, toValue, unref, type ComputedRef, type Ref } from 'vue'
 import type { MaybeRefOrGetter } from '@vue/reactivity'
 import { useMutation } from '@tanstack/vue-query'
 import { type AxiosError, type AxiosResponse } from 'axios'
@@ -20,6 +20,8 @@ import {
   generateQueryKey,
 } from './openapi-utils'
 import { stampErrorPolicyMeta } from './error-policy'
+
+type AnyCallback = (...args: unknown[]) => unknown
 
 /**
  * Return type of `useEndpointMutation` (the `useMutation` composable on a generated namespace).
@@ -111,6 +113,8 @@ export function useEndpointMutation<
     queryParams,
     serialize,
     meta: _callerMeta,
+    onSuccess: callerOnSuccess,
+    onSettled: callerOnSettled,
     ...useMutationOptions
   } = resolvedOptionsWithoutSkip
 
@@ -197,7 +201,7 @@ export function useEndpointMutation<
           },
         })
       },
-      onSuccess: async (response, vars) => {
+      onSuccess: async (response, vars, ...rest) => {
         const data = (response as AxiosResponse<TResponse>).data
         const {
           dontInvalidate: dontInvalidateMutate,
@@ -312,9 +316,13 @@ export function useEndpointMutation<
         if (allRefetch.length > 0) {
           await Promise.all(allRefetch.map((ep) => ep.refetch()))
         }
+
+        // unref (not toValue): the callback is a function, toValue would call it as a getter.
+        await (unref(callerOnSuccess) as AnyCallback | undefined)?.(response, vars, ...rest)
       },
-      onSettled: () => {
+      onSettled: async (...args: unknown[]) => {
         extraPathParams.value = {}
+        await (unref(callerOnSettled) as AnyCallback | undefined)?.(...args)
       },
       ...(serializeScope && { scope: serializeScope }),
       meta,

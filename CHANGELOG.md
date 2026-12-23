@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Passing `onSuccess` or `onSettled` to `useMutation` no longer replaces the built-in cache handling; your callback now runs after it. Apps that pass `onSuccess` will start seeing the documented cache updates, invalidations and refetches. ([#166](https://github.com/qualisero/openapi-endpoint/issues/166))
+
 ## [0.29.0] - 2026-11-30
 
 ### Changed
