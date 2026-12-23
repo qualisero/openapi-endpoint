@@ -201,6 +201,8 @@ const mutation = api.createPet.useMutation({
 })
 ```
 
+**Callbacks:** your `onSuccess` and `onSettled` callbacks run after the built-in cache updates, invalidations and refetches, and are awaited.
+
 **Cache guarantee for PUT/PATCH:** when the response body is written to the cache (the default unless `dontUpdateCache: true` or the body is empty), any in-flight GET on the same key is cancelled first. After `mutateAsync` resolves, `useQuery(...).data` for that key equals the response body, and the item query is left fresh (not invalidated, no refetch spawned). The list path is still invalidated.
 
 ### Serialised mutations
