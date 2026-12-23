@@ -1,5 +1,5 @@
 import { type AxiosInstance, type AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
-import type { MutationObserverOptions, QueryKey, QueryObserverOptions } from '@tanstack/query-core'
+import type { MutationKey, MutationObserverOptions, QueryKey, QueryObserverOptions } from '@tanstack/query-core'
 import type { ComputedRef, Ref } from 'vue'
 import type { QueryClient } from '@tanstack/vue-query'
 
@@ -337,6 +337,12 @@ export type MutationOptions<
      * `serialize`. A warning is emitted when both are set.
      */
     serialize?: boolean | string
+    /**
+     * Mutation key, used by `useIsMutating` / `useMutationState` and mutation defaults.
+     * Defaults to `[operationId]` (or `["METHOD /path"]` when the operation has no id);
+     * the default never includes path params.
+     */
+    mutationKey?: ReactiveValue<MutationKey>
     /**
      * Suppress the client-level `onError` policy for this call.
      * `true` → always suppress; function → suppress when it returns `true`

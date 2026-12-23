@@ -18,6 +18,7 @@ import {
   useResolvedOperation,
   resolvePath,
   generateQueryKey,
+  operationIdentity,
 } from './openapi-utils'
 import { stampErrorPolicyMeta } from './error-policy'
 
@@ -112,6 +113,7 @@ export function useEndpointMutation<
     refetchEndpoints,
     queryParams,
     serialize,
+    mutationKey = [operationIdentity(config)],
     meta: _callerMeta,
     onSuccess: callerOnSuccess,
     onSettled: callerOnSettled,
@@ -326,6 +328,7 @@ export function useEndpointMutation<
       },
       ...(serializeScope && { scope: serializeScope }),
       meta,
+      mutationKey,
       ...useMutationOptions,
     },
     config.queryClient,

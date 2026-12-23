@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-23
+
+### Added
+
+- Every mutation now gets a default mutation key, and `useMutation` accepts a `mutationKey` option to override it. The key is also exposed as `api.someOp.mutationKey`. Only the `api.someOp.mutationKey` property needs a regenerated client. ([#165](https://github.com/qualisero/openapi-endpoint/issues/165))
+
 ### Fixed
 
 - Passing `onSuccess` or `onSettled` to `useMutation` no longer replaces the built-in cache handling; your callback now runs after it. Apps that pass `onSuccess` will start seeing the documented cache updates, invalidations and refetches. ([#166](https://github.com/qualisero/openapi-endpoint/issues/166))
