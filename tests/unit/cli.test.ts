@@ -167,7 +167,7 @@ describe('CLI codegen functionality', () => {
       const entityName = snakeToPascalCase(cleanPath)
 
       // Determine prefix based on method and whether it's a collection or single resource
-      let prefix = ''
+      let prefix: string
 
       // Check if path ends with a parameter (single resource) or not (collection)
       const pathSegments = effectivePath
@@ -353,7 +353,7 @@ describe('CLI codegen functionality', () => {
       const lastSegment = pathSegments[pathSegments.length - 1] || ''
       const isCollection = !lastSegment.startsWith('{') || pathSegments.length === 0
 
-      let prefix = ''
+      let prefix: string
       switch (methodLower) {
         case 'get':
           // GET on file extension -> get, GET on collection -> list, GET on resource -> get

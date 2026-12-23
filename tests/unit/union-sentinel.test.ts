@@ -1,18 +1,18 @@
 /**
  * Regression tests for the empty-object sentinel in group unions.
  *
- * openapi-typescript renders `{ "properties": {} }` (empty-properties schema)
+ * openapi-typesafe renders `{ "properties": {} }` (empty-properties schema)
  * as `Record<string, never>`.  When such a schema appears inside an anyOf/oneOf
  * group union the generated TypeScript union gains a useless sentinel member
  * (`GroupA | Record<string, never> | null`).  The codegen pipeline strips it
  * via `stripRecordStringNeverFromUnions`.
  *
  * These tests verify:
- * 1. openapi-typescript DOES emit the sentinel (confirms the problem still
+ * 1. openapi-typesafe DOES emit the sentinel (confirms the problem still
  *    exists in the pinned version and the strip step is needed).
  * 2. After the transform, union types contain no `Record<string, never>` member.
  * 3. Standalone `Record<string, never>` assignments (webhooks, $defs — standard
- *    openapi-typescript boilerplate for absent spec sections) are preserved.
+ *    openapi-typesafe boilerplate for absent spec sections) are preserved.
  * 4. Unions whose only other member is `null`/`undefined` are preserved:
  *    stripping there would change the type to bare null/undefined.
  */
@@ -74,7 +74,7 @@ describe('stripRecordStringNeverFromUnions', () => {
   })
 
   it('removes all sentinel occurrences from a realistic openapi-types.ts excerpt', () => {
-    // Simulates what openapi-typescript emits for the group-union-openapi.json fixture
+    // Simulates what openapi-typesafe emits for the group-union-openapi.json fixture
     const input = `\
 export type webhooks = Record<string, never>;
 export interface components {
@@ -121,7 +121,7 @@ export interface operations {
   })
 
   it('handles whitespace variants in the sentinel pattern', () => {
-    // openapi-typescript may emit varying whitespace
+    // openapi-typesafe may emit varying whitespace
     const input = `type T = GroupA | Record<string,never> | null;`
     const output = stripRecordStringNeverFromUnions(input)
     expect(output).toBe(`type T = GroupA | null;`)
@@ -129,15 +129,15 @@ export interface operations {
 })
 
 // ---------------------------------------------------------------------------
-// 2. Integration: verify openapi-typescript still emits the sentinel
+// 2. Integration: verify openapi-typesafe still emits the sentinel
 //    (confirms the strip step remains necessary at the pinned version)
 // ---------------------------------------------------------------------------
 
-describe('openapi-typescript sentinel emission audit', () => {
+describe('openapi-typesafe sentinel emission audit', () => {
   it('emits Record<string, never> for empty-properties schema in anyOf union', async () => {
     // Dynamic import to avoid ESM/CJS issues at module-load time
-    const openapiTS = (await import('openapi-typescript')).default
-    const { astToString } = await import('openapi-typescript')
+    const openapiTS = (await import('openapi-typesafe')).default
+    const { astToString } = await import('openapi-typesafe')
 
     const spec = {
       openapi: '3.0.3',

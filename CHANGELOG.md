@@ -7,11 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.28.1] - 2026-09-12
+## [0.30.1] - 2026-12-23
 
 ### Fixed
 
-- **Common-suffix enum promotion no longer merges enums with different value sets.** Previously, enums whose names shared a 3+ word suffix were collapsed into one promoted enum carrying the first variant's values, aliasing every operation-specific name to it: aliases for operations with disjoint values (e.g. `'accepted' | 'refused'` vs `'needs_review'`) could not represent valid request values. Promotion now requires an identical (order-sensitive) value set across all affected enums; otherwise the operation-specific names are kept with their truthful values.
+- **Common-suffix enum promotion no longer merges enums with different value sets.** Previously, enums whose names shared a 3+ word suffix were collapsed into one promoted enum carrying the first variant's values, aliasing every operation-specific name to it: aliases for operations with disjoint values (e.g. `'accepted' | 'refused'` vs `'needs_review'`) could not represent valid request values. Promotion now requires an identical (order-sensitive) value set across all affected enums; otherwise the operation-specific names are kept with their truthful values. After regenerating, the promoted short name is no longer exported for such a suffix: import the operation-specific enum instead.
+
+## [0.30.0] - 2026-12-23
+
+### Added
+
+- Every mutation now gets a default mutation key, and `useMutation` accepts a `mutationKey` option to override it. The key is also exposed as `api.someOp.mutationKey`. Only the `api.someOp.mutationKey` property needs a regenerated client. ([#165](https://github.com/qualisero/openapi-endpoint/issues/165))
+
+### Fixed
+
+- Passing `onSuccess` or `onSettled` to `useMutation` no longer replaces the built-in cache handling; your callback now runs after it. Apps that pass `onSuccess` will start seeing the documented cache updates, invalidations and refetches. ([#166](https://github.com/qualisero/openapi-endpoint/issues/166))
+
+## [0.29.0] - 2026-11-30
+
+### Changed
+
+- The code generator now uses `openapi-typesafe` 1.0.0-rc.16 instead of `openapi-typescript`, which is unmaintained and crashes when the project's `typescript` is 7.x. The generated `paths` / `operations` / `components` shape is unchanged. The file header of `openapi-types.ts` and the JSDoc comments on discriminator properties now name `openapi-typesafe`. The dependency is pinned to a release candidate; a later release moves to 1.0.0. ([#163](https://github.com/qualisero/openapi-endpoint/issues/163))
+- **Breaking:** the package now declares `engines.node >=22.12.0`. Installs on older Node.js warn, or fail with `engine-strict`.
+- The bundled `prettier` dependency now requires 3.10.1 or later. Development tooling is upgraded to ESLint 10, Vitest 5, jsdom 31 and TypeScript 6.
+
+### Fixed
+
+- A schema's own `$defs` is now optional in types generated from OpenAPI 3.1 specs.
+
+## [0.28.2] - 2026-10-07
+
+### Changed
+
+- Normalized `package.json` metadata (`repository.url` uses the `git+https://` form, `bin` path has no `./` prefix) so `npm publish` no longer emits auto-correction warnings. No runtime change.
+
+## [0.28.1] - 2026-10-07
+
+### Fixed
+
+- **Stale GET no longer overwrites a PUT/PATCH response in the cache.** `useMutation` cancelled in-flight queries before sending the request, but a GET on the same key that started _during_ the mutation round trip was left running; when it landed after the response body was written with `setQueryData`, it overwrote the cache with the older body. The mutation now cancels the exact item key again immediately before the write. Guarantee: when the response body is written to the cache, any in-flight GET on the same key is cancelled first, and after `mutateAsync` resolves `useQuery(...).data` for that key equals the response body.
+- **TanStack `signal` is forwarded to axios.** `useQuery` and `useLazyQuery.fetch` now pass TanStack's `AbortSignal` to the request, so cancelled queries abort the network call instead of only being discarded client-side. A caller-supplied `axiosOptions.signal` (call-time, then hook-time) keeps priority.
 
 ## [0.28.0] - 2026-09-08
 

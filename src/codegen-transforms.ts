@@ -1,16 +1,16 @@
 /**
- * Post-processing transforms applied to the openapi-typescript output
+ * Post-processing transforms applied to the openapi-typesafe output
  * (openapi-types.ts) after generation.
  *
  * These are surgical text-level patches for well-known rendering artifacts
- * that cannot be suppressed via openapi-typescript options.
+ * that cannot be suppressed via openapi-typesafe options.
  */
 
 /**
  * Strips `Record<string, never>` sentinel members from union types in the
  * generated openapi-types.ts content.
  *
- * **Why it appears**: openapi-typescript renders every schema object whose
+ * **Why it appears**: openapi-typesafe renders every schema object whose
  * `properties` key is present but empty (`"properties": {}`) as
  * `Record<string, never>`.  When such a schema is part of an `anyOf`/`oneOf`
  * union (the "group-union" pattern, e.g. `GroupA | {} | null`) the generated
@@ -20,7 +20,7 @@
  * utilities to strip it app-side.
  *
  * **What is preserved**: standalone `Record<string, never>` assignments that
- * openapi-typescript emits for absent top-level sections (e.g.
+ * openapi-typesafe emits for absent top-level sections (e.g.
  * `export type webhooks = Record<string, never>`) are left untouched because
  * they have no `|` adjacent to the token.
  *

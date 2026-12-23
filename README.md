@@ -1,7 +1,7 @@
 # OpenApiEndpoint
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.26.0)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
-[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20260827)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.30.1)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
+[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20261223)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/openapi-endpoint/)
 
@@ -40,6 +40,8 @@ await createPet.mutateAsync({ data: { name: 'Fluffy', species: 'cat' } })
 ```bash
 npm install @qualisero/openapi-endpoint
 ```
+
+The package requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 
 ## Code Generation
 
@@ -85,7 +87,7 @@ Run `openapi-codegen` with no arguments to discover and use the config automatic
 
 - `--enum-case <pascal|const>` — Enum label casing (default: `pascal`)
 - `--emit-value-schemas [request|all]` — Emit JSON Schema constraints (default: off)
-- `--default-non-nullable <true|false>` — Forward to openapi-typescript (default: `true`). Note: `defaultNonNullable: true` is only sound for responses; it makes PATCH request bodies non-optional when they carry `default: null`, which is usually incorrect. The default will flip to `false` in the next major version.
+- `--default-non-nullable <true|false>` — Forward to openapi-typesafe (default: `true`). Note: `defaultNonNullable: true` is only sound for responses; it makes PATCH request bodies non-optional when they carry `default: null`, which is usually incorrect. The default will flip to `false` in the next major version.
 - `--use-strict-response` — Use `ApiResponseStrict` (only readonly/required fields required) instead of `ApiResponse` (all fields required)
 
 Generated files:
@@ -149,6 +151,8 @@ const query = api.getPet.useQuery({ petId: '123' })
 query.onLoad((pet) => console.log('Pet:', pet.name))
 ```
 
+**Request cancellation:** TanStack's `AbortSignal` is forwarded to axios, so a cancelled query (`queryClient.cancelQueries`, last observer unmounting mid-fetch, or a mutation on the same key) aborts the network request instead of only discarding the result. To drive cancellation yourself, pass `axiosOptions: { signal }`: an explicit signal takes priority over the TanStack one (call-time `fetch()` options win over hook-time options for `useLazyQuery`).
+
 ### Getting a URL without fetching
 
 Every query operation also exposes `urlFor()`, which returns a plain URL string without performing a request. This is the right tool for `<img :src>`, anchor `href`, `window.open`, or native `fetch`:
@@ -197,6 +201,10 @@ const mutation = api.createPet.useMutation({
 })
 ```
 
+**Callbacks:** your `onSuccess` and `onSettled` callbacks run after the built-in cache updates, invalidations and refetches, and are awaited.
+
+**Cache guarantee for PUT/PATCH:** when the response body is written to the cache (the default unless `dontUpdateCache: true` or the body is empty), any in-flight GET on the same key is cancelled first. After `mutateAsync` resolves, `useQuery(...).data` for that key equals the response body, and the item query is left fresh (not invalidated, no refetch spawned). The list path is still invalidated.
+
 ### Serialised mutations
 
 The `serialize` option queues mutations so they run one at a time in submission order, preventing last-write-wins races in auto-save flows. It maps directly to TanStack Query v5's `scope` mechanism.
@@ -221,6 +229,32 @@ const mutation = api.updatePet.useMutation({ petId: '1' }, { scope: { id: 'my-sc
 **Deferred path params caveat:** when path parameters are supplied at `mutateAsync` time rather than hook time, the scope id falls back to the path template (e.g. `serialize:PATCH:/api/contract/{contract_id}`), serialising all mutations of that operation regardless of target resource. For per-resource granularity, supply path parameters at hook-creation time or use a string scope.
 
 **Explicit `scope` always wins:** if both `scope` and `serialize` are set, `scope` takes precedence and a warning is logged.
+
+### Mutation keys
+
+Every mutation has the constant key `[operationId]`. Generated mutations expose it as `api.someOp.mutationKey`, so separate components can see each other's pending calls via TanStack's `useIsMutating` / `useMutationState`:
+
+```ts
+import { useIsMutating } from '@tanstack/vue-query'
+
+// Any call to this operation, no setup needed
+const anyUpdating = useIsMutating({ mutationKey: api.updatePet.mutationKey })
+
+// One resource: pass the same key on both sides
+const mutationKey = [...api.updatePet.mutationKey, { petId }] // petId is a ref
+const updatePet = api.updatePet.useMutation({ petId }, { mutationKey })
+const isUpdating = useIsMutating({ mutationKey })
+```
+
+A caller `mutationKey` (plain, ref or computed) replaces the default; start it with the operation's key so operation-level filters still match.
+
+Limits:
+
+- A per-resource key that changes resets the hook: `isPending` and `data` clear, while the request itself continues. The default key is constant and never resets.
+- Ids must have the same type on both sides: `1` does not match `'1'`.
+- Without a `queryClient` argument, `useIsMutating` uses the app's injected client. It must be the one passed to `createApiClient`.
+- `setMutationDefaults` cannot override `mutationFn`, `onSuccess`, `onSettled` or `meta`, because the hook sets them.
+- `api.someOp.mutationKey` appears after regenerating the client. The default key and the `mutationKey` option work without regenerating.
 
 ### Global error policy
 

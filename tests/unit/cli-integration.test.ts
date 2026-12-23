@@ -648,7 +648,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
     const enumsContent = fs.readFileSync(path.join(outDir, 'api-enums.ts'), 'utf8')
     expect(enumsContent).not.toMatch(/export const (\w+) = \1$/m)
 
-    // Write a temporary tsconfig in the project root so baseUrl-relative paths
+    // Write a temporary tsconfig in the project root so tsconfig-relative paths
     // and node_modules are accessible. External packages need explicit paths because
     // tsc walks up from the source file location (/tmp/...) to find node_modules,
     // not from the tsconfig directory (project root).
@@ -664,18 +664,17 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
         // skipLibCheck mirrors the project's own tsconfig so external lib
         // declaration errors don't mask real generated-file errors.
         skipLibCheck: true,
-        baseUrl: '.',
         paths: {
           // Resolve the package to the TypeScript sources so the check works
           // on a clean checkout (CI runs tests without a prior build) and
           // validates against current src/, not a possibly stale dist/.
-          '@qualisero/openapi-endpoint': ['src/index'],
+          '@qualisero/openapi-endpoint': ['./src/index'],
           // External deps: listed explicitly because TypeScript resolves
           // node_modules by walking up from the source file directory
           // (/tmp/...), not from the tsconfig directory (project root).
-          axios: ['node_modules/axios/index'],
-          vue: ['node_modules/vue/dist/vue'],
-          '@tanstack/vue-query': ['node_modules/@tanstack/vue-query/build/legacy/index'],
+          axios: ['./node_modules/axios/index'],
+          vue: ['./node_modules/vue/dist/vue'],
+          '@tanstack/vue-query': ['./node_modules/@tanstack/vue-query/build/legacy/index'],
         },
       },
       include: [`${outDir}/**/*.ts`],

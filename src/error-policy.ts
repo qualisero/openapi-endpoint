@@ -2,6 +2,7 @@ import { toValue } from 'vue'
 import { QueryCache, MutationCache } from '@tanstack/query-core'
 import { isAxiosError, type AxiosError } from 'axios'
 
+import { operationIdentity } from './openapi-utils'
 import type { EndpointConfig, ApiErrorContext, ApiErrorPolicy, ApiErrorPolicyOptions } from './types'
 
 /**
@@ -56,7 +57,7 @@ export function stampErrorPolicyMeta<
   }
 
   const ctx: ApiErrorContext = {
-    operationId: config.operationId ?? `${config.method} ${config.path}`,
+    operationId: operationIdentity(config),
     path: config.path,
     method: config.method,
     kind,

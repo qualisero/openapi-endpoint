@@ -1,4 +1,4 @@
-import { computed, ref, toValue, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, toValue, unref, type ComputedRef, type Ref } from 'vue'
 import type { MaybeRefOrGetter } from '@vue/reactivity'
 import { useMutation } from '@tanstack/vue-query'
 import { type AxiosError, type AxiosResponse } from 'axios'
@@ -18,8 +18,11 @@ import {
   useResolvedOperation,
   resolvePath,
   generateQueryKey,
+  operationIdentity,
 } from './openapi-utils'
 import { stampErrorPolicyMeta } from './error-policy'
+
+type AnyCallback = (...args: unknown[]) => unknown
 
 /**
  * Return type of `useEndpointMutation` (the `useMutation` composable on a generated namespace).
@@ -110,7 +113,10 @@ export function useEndpointMutation<
     refetchEndpoints,
     queryParams,
     serialize,
+    mutationKey = [operationIdentity(config)],
     meta: _callerMeta,
+    onSuccess: callerOnSuccess,
+    onSettled: callerOnSettled,
     ...useMutationOptions
   } = resolvedOptionsWithoutSkip
 
@@ -197,7 +203,7 @@ export function useEndpointMutation<
           },
         })
       },
-      onSuccess: async (response, vars) => {
+      onSuccess: async (response, vars, ...rest) => {
         const data = (response as AxiosResponse<TResponse>).data
         const {
           dontInvalidate: dontInvalidateMutate,
@@ -217,7 +223,16 @@ export function useEndpointMutation<
           hasResponseBody &&
           [HttpMethod.PUT, HttpMethod.PATCH].includes(config.method)
         if (cacheUpdated) {
-          await config.queryClient.setQueryData(queryKey.value, data)
+          // Discard any GET that started during the mutation round trip: a stale
+          // body landing after this write would otherwise overwrite it (TanStack
+          // has no timestamp guard in Query.setData). The pre-request cancel in
+          // mutationFn only covers fetches that were already in flight back then.
+          // Cancel and write in the same synchronous turn: Query.cancel() reverts
+          // and aborts the in-flight fetch synchronously, so no new GET can start
+          // between the two. Awaiting the cancel first would open a microtask gap.
+          const cancelled = config.queryClient.cancelQueries({ queryKey: queryKey.value, exact: true })
+          config.queryClient.setQueryData(queryKey.value, data)
+          await cancelled
         }
 
         // Invalidate queries for this path
@@ -303,12 +318,17 @@ export function useEndpointMutation<
         if (allRefetch.length > 0) {
           await Promise.all(allRefetch.map((ep) => ep.refetch()))
         }
+
+        // unref (not toValue): the callback is a function, toValue would call it as a getter.
+        await (unref(callerOnSuccess) as AnyCallback | undefined)?.(response, vars, ...rest)
       },
-      onSettled: () => {
+      onSettled: async (...args: unknown[]) => {
         extraPathParams.value = {}
+        await (unref(callerOnSettled) as AnyCallback | undefined)?.(...args)
       },
       ...(serializeScope && { scope: serializeScope }),
       meta,
+      mutationKey,
       ...useMutationOptions,
     },
     config.queryClient,
