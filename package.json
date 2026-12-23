@@ -1,6 +1,6 @@
 {
   "name": "@qualisero/openapi-endpoint",
-  "version": "0.30.0",
+  "version": "0.30.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/qualisero/openapi-endpoint.git"

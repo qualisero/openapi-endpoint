@@ -150,9 +150,9 @@ npm run check   # Final verification before commit
 - `npm run types` - Type-check source code only
 - `npm run types:test` - Type-check test files only
 
-### Current Project State (Updated 2026-11-30)
+### Current Project State (Updated 2026-12-23)
 
-- **Current Version**: 0.30.0
+- **Current Version**: 0.30.1
 - **Node.js**: 22.12 or later for the package; development tooling (jsdom 31) needs Node.js ^22.22.2, ^24.15 or 26 and later
 - **TypeScript**: 6.0.3 with strict mode enabled
 - **Linting**: ESLint 10.16.0 with TypeScript integration
