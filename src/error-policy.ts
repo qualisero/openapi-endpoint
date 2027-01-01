@@ -1,5 +1,3 @@
-import { toValue } from 'vue'
-import { QueryCache, MutationCache } from '@tanstack/query-core'
 import { isAxiosError, type AxiosError } from 'axios'
 
 import { operationIdentity } from './openapi-utils'
@@ -51,6 +49,8 @@ export function stampErrorPolicyMeta<
   options: T | undefined,
   config: EndpointConfig,
   kind: 'query' | 'mutation',
+  // Plain caller meta. An adapter whose options can hold a reactive `meta` unwraps it and passes it here.
+  callerMeta: Record<string, unknown> | undefined = options?.meta as Record<string, unknown> | undefined,
 ): { rest: Omit<T, 'skipGlobalError'>; meta: Record<string, unknown> } {
   const { skipGlobalError, ...rest } = (options ?? {}) as T & {
     skipGlobalError?: boolean | ((error: AxiosError<unknown>) => boolean)
@@ -68,10 +68,6 @@ export function stampErrorPolicyMeta<
     stamp.skipGlobalError = skipGlobalError
   }
 
-  // toValue() unwraps any Ref-valued meta before spreading; without it a
-  // caller passing meta: ref({…}) would have the ref's internals ({__v_isRef,
-  // _value, …}) spread into the merged object instead of the resolved value.
-  const callerMeta = toValue(options?.meta) as Record<string, unknown> | undefined
   const meta: Record<string, unknown> = {
     ...callerMeta,
     [ERROR_POLICY_META_KEY]: stamp,
@@ -81,39 +77,24 @@ export function stampErrorPolicyMeta<
 }
 
 /**
- * Create a `QueryCache` and `MutationCache` pre-wired with the library's error
- * policy. Pass them to your `QueryClient` constructor:
+ * Build the cache-level `onError` handlers of the error policy. Each adapter
+ * passes them to the `QueryCache` and `MutationCache` of its own TanStack package.
  *
- * ```ts
- * const { queryCache, mutationCache } = createApiErrorCaches({
- *   onError(error, ctx) {
- *     // observe-only: the promise always rejects afterwards.
- *     showErrorBanner(ctx.operationId)
- *   }
- * })
- * const queryClient = new QueryClient({ queryCache, mutationCache })
- * ```
- *
- * **Observe-only.** `opts.onError` is a side-effect hook — the promise always
- * rejects regardless of what the callback does or returns.
- *
- * **`error` is `unknown`, not `AxiosError`**, because cache-level `onError`
- * fires for ANY rejection, including non-axios throws (e.g. errors synthesised
- * by request interceptors). Narrow with `isAxiosError` inside the policy.
- *
- * **The returned caches own `config.onError`.** A consumer that needs an
- * additional cache-level `onError` must compose it inside `opts.onError`, not
- * replace the caches.
- *
- * @param opts - Policy options including the `onError` callback.
+ * @internal
  */
-export function createApiErrorCaches(opts: ApiErrorPolicyOptions): {
-  queryCache: QueryCache
-  mutationCache: MutationCache
+export function createApiErrorHandlers(opts: ApiErrorPolicyOptions): {
+  onQueryError: (error: unknown, query: { meta?: Record<string, unknown> | undefined }) => void
+  onMutationError: (
+    error: unknown,
+    variables: unknown,
+    context: unknown,
+    mutation: { meta?: Record<string, unknown> | undefined },
+  ) => void
 } {
   const onError: ApiErrorPolicy | undefined = opts.onError
 
-  function handleError(error: unknown, stamp: ErrorPolicyStamp | undefined): void {
+  function handleError(error: unknown, meta: Record<string, unknown> | undefined): void {
+    const stamp = meta?.[ERROR_POLICY_META_KEY] as ErrorPolicyStamp | undefined
     if (!stamp) return
 
     const { skipGlobalError, ctx } = stamp
@@ -127,19 +108,8 @@ export function createApiErrorCaches(opts: ApiErrorPolicyOptions): {
     onError?.(error, ctx)
   }
 
-  const queryCache = new QueryCache({
-    onError(error: unknown, query: { meta?: Record<string, unknown> }) {
-      const stamp = query.meta?.[ERROR_POLICY_META_KEY] as ErrorPolicyStamp | undefined
-      handleError(error, stamp)
-    },
-  })
-
-  const mutationCache = new MutationCache({
-    onError(error: unknown, _variables: unknown, _context: unknown, mutation: { meta?: Record<string, unknown> }) {
-      const stamp = mutation.meta?.[ERROR_POLICY_META_KEY] as ErrorPolicyStamp | undefined
-      handleError(error, stamp)
-    },
-  })
-
-  return { queryCache, mutationCache }
+  return {
+    onQueryError: (error, query) => handleError(error, query.meta),
+    onMutationError: (error, _variables, _context, mutation) => handleError(error, mutation.meta),
+  }
 }

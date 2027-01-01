@@ -3,15 +3,10 @@ import type { MaybeRefOrGetter } from '@vue/reactivity'
 import { useQuery, type UseQueryReturnType, type QueryClient } from '@tanstack/vue-query'
 import { isAxiosError, type AxiosError } from 'axios'
 
-import {
-  type EndpointConfig,
-  type QueryOptions,
-  type LazyQueryFetchOptions,
-  type AxiosRequestConfigExtended,
-  isQueryMethod,
-} from '../types'
+import { type LazyQueryFetchOptions, type AxiosRequestConfigExtended, isQueryMethod } from '../types'
+import type { EndpointConfig, QueryOptions } from './types'
 import { normalizeParamsOptions, useResolvedOperation, generateQueryKey } from '../openapi-utils'
-import { stampErrorPolicyMeta } from '../error-policy'
+import { stampReactiveErrorPolicyMeta } from './helpers'
 
 /**
  * No-retry policy for 4xx HTTP errors. Extracted so both `useEndpointQuery`
@@ -200,7 +195,7 @@ export function useEndpointQuery<
     QueryOptions<TResponse, TQueryParams, TError>
   >(pathParams, options)
 
-  const { rest: resolvedOptionsWithoutSkip, meta } = stampErrorPolicyMeta(resolvedOptions, config, 'query')
+  const { rest: resolvedOptionsWithoutSkip, meta } = stampReactiveErrorPolicyMeta(resolvedOptions, config, 'query')
 
   const {
     enabled: enabledInit,
@@ -322,7 +317,7 @@ export function useEndpointLazyQuery<
     Omit<QueryOptions<TResponse, TQueryParams, TError>, 'queryParams' | 'onLoad' | 'enabled'>
   >(pathParams, options)
 
-  const { rest: optionsWithoutSkip, meta } = stampErrorPolicyMeta(options, config, 'query')
+  const { rest: optionsWithoutSkip, meta } = stampReactiveErrorPolicyMeta(options, config, 'query')
 
   const {
     axiosOptions,

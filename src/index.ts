@@ -3,8 +3,8 @@
 // ============================================================================
 export { useEndpointQuery, useEndpointLazyQuery } from './vue/query'
 export { useEndpointMutation } from './vue/mutation'
-export { defaultQueryClient } from './vue/helpers'
-export { createApiErrorCaches, ERROR_POLICY_META_KEY } from './error-policy'
+export { defaultQueryClient, createApiErrorCaches } from './vue/helpers'
+export { ERROR_POLICY_META_KEY } from './error-policy'
 
 // ============================================================================
 // Return types (used in component / composable signatures)
@@ -21,8 +21,19 @@ export type {
 
   // Options
   QueryOptions,
-  LazyQueryFetchOptions,
   MutationOptions,
+
+  // Reactive helpers
+  ReactiveOr,
+} from './vue/types'
+export type {
+  // Framework-independent building blocks
+  QueryClientLike,
+  QueryOwnOptions,
+  MutationOwnOptions,
+
+  // Options
+  LazyQueryFetchOptions,
   MutationVars,
 
   // Cache invalidation
@@ -34,8 +45,7 @@ export type {
   MutateAsyncFn,
   MutateAsyncReturn,
 
-  // Reactive helpers
-  ReactiveOr,
+  // Path params getter constraint
   NoExcessReturn,
 
   // Axios

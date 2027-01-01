@@ -3,15 +3,8 @@ import type { MaybeRefOrGetter } from '@vue/reactivity'
 import { useMutation } from '@tanstack/vue-query'
 import { type AxiosError, type AxiosResponse } from 'axios'
 
-import {
-  type EndpointConfig,
-  type MutationOptions,
-  type MutationVars,
-  type MutateFn,
-  type MutateAsyncFn,
-  HttpMethod,
-  isMutationMethod,
-} from '../types'
+import { type MutationVars, type MutateFn, type MutateAsyncFn, HttpMethod, isMutationMethod } from '../types'
+import type { EndpointConfig, MutationOptions } from './types'
 import {
   isPathResolved,
   normalizeParamsOptions,
@@ -20,7 +13,7 @@ import {
   generateQueryKey,
   operationIdentity,
 } from '../openapi-utils'
-import { stampErrorPolicyMeta } from '../error-policy'
+import { stampReactiveErrorPolicyMeta } from './helpers'
 
 type AnyCallback = (...args: unknown[]) => unknown
 
@@ -103,7 +96,7 @@ export function useEndpointMutation<
     MutationOptions<TResponse, TPathParams, TRequest, TQueryParams, TError>
   >(pathParams, options)
 
-  const { rest: resolvedOptionsWithoutSkip, meta } = stampErrorPolicyMeta(resolvedOptions, config, 'mutation')
+  const { rest: resolvedOptionsWithoutSkip, meta } = stampReactiveErrorPolicyMeta(resolvedOptions, config, 'mutation')
 
   const {
     axiosOptions,
