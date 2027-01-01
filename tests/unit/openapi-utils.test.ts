@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { resolvePath, isPathResolved, generateQueryKey, normalizeParamsOptions, buildUrl } from '@/openapi-utils'
+import { resolvePath, isPathResolved, generateQueryKey, buildUrl } from '@/openapi-utils'
+import { normalizeParamsOptions } from '@/vue/helpers'
 import type { QueryOptions } from '@/vue/types'
 
 describe('openapi-utils', () => {

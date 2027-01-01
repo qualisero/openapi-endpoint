@@ -5,15 +5,8 @@ import { type AxiosError, type AxiosResponse } from 'axios'
 
 import { type MutationVars, type MutateFn, type MutateAsyncFn, HttpMethod, isMutationMethod } from '../types'
 import type { EndpointConfig, MutationOptions } from './types'
-import {
-  isPathResolved,
-  normalizeParamsOptions,
-  useResolvedOperation,
-  resolvePath,
-  generateQueryKey,
-  operationIdentity,
-} from '../openapi-utils'
-import { stampReactiveErrorPolicyMeta } from './helpers'
+import { isPathResolved, resolvePath, generateQueryKey, operationIdentity } from '../openapi-utils'
+import { normalizeParamsOptions, stampReactiveErrorPolicyMeta, useResolvedOperation } from './helpers'
 
 type AnyCallback = (...args: unknown[]) => unknown
 

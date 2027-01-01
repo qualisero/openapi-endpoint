@@ -1,6 +1,3 @@
-import { computed, toValue, type ComputedRef } from 'vue'
-import type { MaybeRefOrGetter } from '@vue/reactivity'
-
 import type { EndpointConfig } from './types'
 
 // Stable operation identity: operationId, or "METHOD /path" when absent
@@ -9,16 +6,11 @@ export function operationIdentity(config: EndpointConfig): string {
 }
 
 // Helper to resolve path parameters in a URL path
-export function resolvePath(
-  path: string,
-  pathParams?: MaybeRefOrGetter<Record<string, string | number | undefined> | null | undefined>,
-): string {
-  if (pathParams === null || pathParams === undefined) return path
-  const pathParamsValue = toValue(pathParams)
-  if (!pathParamsValue) return path
+export function resolvePath(path: string, pathParams?: Record<string, string | number | undefined> | null): string {
+  if (!pathParams) return path
 
   let resolvedPath = path
-  Object.entries(pathParamsValue).forEach(([key, value]) => {
+  Object.entries(pathParams).forEach(([key, value]) => {
     if (value !== null && value !== undefined) {
       resolvedPath = resolvedPath.replace(`{${key}}`, String(value))
     }
@@ -37,90 +29,48 @@ export function generateQueryKey(resolvedPath: string): string[] {
   return resolvedPath.split('/').filter((segment) => segment.length > 0)
 }
 
-/**
- * Return type for useResolvedOperation composable
- */
-export interface ResolvedOperation<PathParams, QueryParams> {
-  /** Computed path parameters (resolved from reactive source) */
-  pathParams: ComputedRef<PathParams>
-  /** Computed resolved path with parameters substituted */
-  resolvedPath: ComputedRef<string>
-  /** Computed query parameters (resolved from reactive source) */
-  queryParams: ComputedRef<QueryParams>
-  /** Computed query key for TanStack Query */
-  queryKey: ComputedRef<string[] | (string | QueryParams)[]>
-  /** Whether the path is fully resolved (all params provided) */
-  isResolved: ComputedRef<boolean>
+// Query key of an operation: the path segments, then the query params when there are any
+export function operationQueryKey<QueryParams extends Record<string, unknown>>(
+  resolvedPath: string,
+  queryParams?: QueryParams | null,
+): string[] | (string | QueryParams)[] {
+  const baseKey = generateQueryKey(resolvedPath)
+  return queryParams && Object.keys(queryParams).length > 0 ? [...baseKey, queryParams] : baseKey
 }
 
 /**
- * Composable for resolving operation paths and parameters.
- * Consolidates the common pattern of computing resolved paths, query keys, and parameters.
- *
- * @param path - The OpenAPI path template (e.g., '/pets/{petId}')
- * @param pathParams - Reactive path parameters
- * @param queryParams - Optional reactive query parameters
- * @param extraPathParams - Optional ref for additional path params (used by mutations)
+ * A resolved operation: plain values, no reactivity.
  */
-export function useResolvedOperation<
+export interface ResolvedOperationValues<PathParams, QueryParams> {
+  pathParams: PathParams
+  resolvedPath: string
+  queryParams: QueryParams
+  queryKey: string[] | (string | QueryParams)[]
+  /** Whether the path is fully resolved (all params provided) */
+  isResolved: boolean
+}
+
+/**
+ * Resolve an operation's path, query params and query key from plain values.
+ * The query params are appended to the query key when there are any.
+ */
+export function resolveOperation<
   PathParams extends Record<string, string | number | undefined> = Record<string, never>,
   QueryParams extends Record<string, unknown> = Record<string, never>,
 >(
   path: string,
-  pathParams: MaybeRefOrGetter<PathParams | null | undefined>,
-  queryParams?: MaybeRefOrGetter<QueryParams | null | undefined>,
-  extraPathParams?: { value: Partial<PathParams> },
-): ResolvedOperation<PathParams, QueryParams> {
-  // Compute all path params (base + extra for mutations)
-  const allPathParams = computed(() => {
-    const base = toValue(pathParams) || ({} as PathParams)
-    if (extraPathParams?.value) {
-      return { ...base, ...extraPathParams.value } as PathParams
-    }
-    return base
-  })
-
-  // Compute resolved path
-  const resolvedPath = computed(() => resolvePath(path, allPathParams.value))
-
-  // Compute query params
-  const allQueryParams = computed(() => {
-    const result = toValue(queryParams)
-    return (result || {}) as QueryParams
-  })
-
-  // Generate query key including query params if present
-  const queryKey = computed(() => {
-    const baseKey = generateQueryKey(resolvedPath.value)
-    const qParams = allQueryParams.value
-    if (qParams && Object.keys(qParams).length > 0) {
-      return [...baseKey, qParams] as (string | QueryParams)[]
-    }
-    return baseKey
-  })
-
-  // Check if path is resolved
-  const isResolved = computed(() => isPathResolved(resolvedPath.value))
-
+  pathParams: PathParams | null | undefined,
+  queryParams?: QueryParams | null,
+): ResolvedOperationValues<PathParams, QueryParams> {
+  const allPathParams = pathParams || ({} as PathParams)
+  const resolvedPath = resolvePath(path, allPathParams)
+  const allQueryParams = (queryParams || {}) as QueryParams
   return {
     pathParams: allPathParams,
     resolvedPath,
     queryParams: allQueryParams,
-    queryKey: queryKey as ComputedRef<string[] | (string | QueryParams)[]>,
-    isResolved,
-  }
-}
-
-export function normalizeParamsOptions<PathParams extends Record<string, unknown>, Options>(
-  pathParams?: MaybeRefOrGetter<PathParams | null | undefined>,
-  options?: Options,
-): {
-  pathParams: MaybeRefOrGetter<PathParams | null | undefined>
-  options: Options
-} {
-  return {
-    pathParams: pathParams ?? ({} as MaybeRefOrGetter<PathParams | null | undefined>),
-    options: options ?? ({} as Options),
+    queryKey: operationQueryKey(resolvedPath, allQueryParams),
+    isResolved: isPathResolved(resolvedPath),
   }
 }
 

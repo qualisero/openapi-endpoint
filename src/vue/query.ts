@@ -5,8 +5,8 @@ import { isAxiosError, type AxiosError } from 'axios'
 
 import { type LazyQueryFetchOptions, type AxiosRequestConfigExtended, isQueryMethod } from '../types'
 import type { EndpointConfig, QueryOptions } from './types'
-import { normalizeParamsOptions, useResolvedOperation, generateQueryKey } from '../openapi-utils'
-import { stampReactiveErrorPolicyMeta } from './helpers'
+import { generateQueryKey } from '../openapi-utils'
+import { normalizeParamsOptions, stampReactiveErrorPolicyMeta, useResolvedOperation } from './helpers'
 
 /**
  * No-retry policy for 4xx HTTP errors. Extracted so both `useEndpointQuery`
