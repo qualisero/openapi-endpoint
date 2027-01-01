@@ -1,6 +1,6 @@
 # Queries
 
-This guide covers how to use queries for GET, HEAD, and OPTIONS operations with `@qualisero/openapi-endpoint`.
+This guide covers how to use queries for GET, HEAD, and OPTIONS operations with `@qualisero/sleeptight`.
 
 ## What is a Query?
 

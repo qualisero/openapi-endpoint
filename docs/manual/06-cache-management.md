@@ -1,6 +1,6 @@
 # Cache Management
 
-This guide covers cache management strategies with `@qualisero/openapi-endpoint` and TanStack Query.
+This guide covers cache management strategies with `@qualisero/sleeptight` and TanStack Query.
 
 ## Automatic Cache Management
 
@@ -91,7 +91,7 @@ Set defaults for all queries:
 
 ```typescript
 import { QueryClient } from '@tanstack/vue-query'
-import { createApiClient } from '@qualisero/openapi-endpoint'
+import { createApiClient } from './generated/api-client'
 
 const customQueryClient = new QueryClient({
   defaultOptions: {

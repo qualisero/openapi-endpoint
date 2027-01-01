@@ -29,7 +29,7 @@ import type {
   MutationReturn,
   QueryOptions,
   MutationOptions,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight/vue'
 
 /**
  * Mutual-identity equality check. True only when A and B are the exact same type

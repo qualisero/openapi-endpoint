@@ -1,5 +1,4 @@
-import { computed, toValue, type ComputedRef } from 'vue'
-import type { MaybeRefOrGetter } from '@vue/reactivity'
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { QueryClient, QueryCache, MutationCache } from '@tanstack/vue-query'
 
 import { isPathResolved, operationQueryKey, resolvePath } from '../openapi-utils'

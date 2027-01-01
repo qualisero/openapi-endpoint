@@ -1,5 +1,4 @@
-import { computed, ref, toValue, unref, type ComputedRef, type Ref } from 'vue'
-import type { MaybeRefOrGetter } from '@vue/reactivity'
+import { computed, ref, toValue, unref, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useMutation } from '@tanstack/vue-query'
 import { type AxiosError, type AxiosResponse } from 'axios'
 
@@ -12,7 +11,12 @@ import {
   serializeScopeId,
   warnSerializeConflict,
 } from '../endpoint-mutation'
-import { normalizeParamsOptions, stampReactiveErrorPolicyMeta, useResolvedOperation } from './helpers'
+import {
+  defaultQueryClient,
+  normalizeParamsOptions,
+  stampReactiveErrorPolicyMeta,
+  useResolvedOperation,
+} from './helpers'
 
 type AnyCallback = (...args: unknown[]) => unknown
 
@@ -116,7 +120,7 @@ export function useEndpointMutation<
   } = useResolvedOperation(config.path, resolvedPathParamsInput, queryParams, extraPathParams)
 
   const handlers = createMutationHandlers<TResponse, TPathParams, TRequest, TQueryParams>(
-    config.queryClient,
+    config.queryClient ?? defaultQueryClient,
     config,
     // Getters: each field is read only when the core uses it, so a `pathParams` getter runs once per call.
     () => ({
@@ -173,7 +177,7 @@ export function useEndpointMutation<
       mutationKey,
       ...useMutationOptions,
     },
-    config.queryClient,
+    config.queryClient ?? defaultQueryClient,
   )
 
   return {

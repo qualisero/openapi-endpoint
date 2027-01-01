@@ -2,12 +2,10 @@
 // Use `createApiClient` to instantiate a fully-typed API client.
 
 import type { AxiosInstance } from 'axios'
-import type { Ref, ComputedRef } from 'vue'
 import {
   useEndpointQuery,
   useEndpointMutation,
   useEndpointLazyQuery,
-  defaultQueryClient,
   HttpMethod,
   buildUrl,
   type QueryOptions,
@@ -16,11 +14,9 @@ import {
   type MutationReturn,
   type LazyQueryReturn,
   type ReactiveOr,
-  type NoExcessReturn,
-  type MaybeRefOrGetter,
-} from '@qualisero/openapi-endpoint'
-
-import type { QueryClient } from '@tanstack/vue-query'
+  type PathParamsHook,
+  type QueryClient,
+} from '@qualisero/sleeptight/vue'
 
 import type {
   ApiResponse,
@@ -30,7 +26,7 @@ import type {
   ApiQueryParams,
   ApiErrorData,
   operations,
-} from './api-operations.js'
+} from './api-operations'
 
 import {
   createPet_enums,
@@ -49,7 +45,7 @@ import {
   updatePet_enums,
   updatePetPetId_enums,
   uploadPetPic_enums,
-} from './api-operations.js'
+} from './api-operations'
 
 // ============================================================================
 // Operations registry (for invalidateOperations support)
@@ -80,7 +76,7 @@ const _registry = {
 
 type _Config = {
   axios: AxiosInstance
-  queryClient: QueryClient
+  queryClient: QueryClient | undefined
   operationsRegistry: typeof _registry
 }
 
@@ -88,7 +84,7 @@ type _Config = {
 // Type alias for path params cast (avoids repetition)
 // ============================================================================
 
-type _PathParamsCast = MaybeRefOrGetter<Record<string, string | number | undefined> | null | undefined>
+type _PathParamsCast = ReactiveOr<Record<string, string | number | undefined> | null | undefined>
 
 // ============================================================================
 // Type alias for all operations
@@ -136,7 +132,7 @@ function _queryNoParams<Op extends AllOps>(
      * - `isLoading`: Whether the query is loading
      * - `error`: Error object if the query failed
      * - `refetch`: Function to manually trigger a refetch
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'pending' | 'error' | 'success'
      *
      * @param options - Query options (enabled, refetchInterval, etc.)
@@ -148,13 +144,13 @@ function _queryNoParams<Op extends AllOps>(
      *
      * Returns an object with:
      * - `data`: The response data
-     * - `isPending`: True while a fetch is in progress
+     * - `isPending`: True until a fetch has succeeded or failed, also before the first fetch
      * - `isSuccess`: True after at least one successful fetch
      * - `isError`: True after a failed fetch
      * - `error`: The error from the last failed fetch
      * - `fetch`: Execute the query imperatively
      *
-     * @param options - Lazy query options (staleTime, errorHandler, axiosOptions)
+     * @param options - Lazy query options (staleTime, axiosOptions)
      * @returns Lazy query result object
      */
     useLazyQuery,
@@ -188,29 +184,17 @@ function _queryWithParams<Op extends AllOps>(
   type QueryParams = ApiQueryParams<Op>
   type ErrorData = ApiErrorData<Op>
 
-  // Two-overload interface: non-function (exact via object-literal checking) +
-  // getter function (exact via NoExcessReturn constraint).
-  type _UseQuery = {
-    (
-      pathParams: PathParamsInput | Ref<PathParamsInput> | ComputedRef<PathParamsInput>,
-      options?: QueryOptions<Response, QueryParams, ErrorData>,
-    ): QueryReturn<Response, PathParams, ErrorData>
-    <F extends () => PathParamsInput>(
-      pathParams: NoExcessReturn<PathParamsInput, F>,
-      options?: QueryOptions<Response, QueryParams, ErrorData>,
-    ): QueryReturn<Response, PathParams, ErrorData>
-  }
+  type _UseQuery = PathParamsHook<
+    PathParamsInput,
+    QueryOptions<Response, QueryParams, ErrorData>,
+    QueryReturn<Response, PathParams, ErrorData>
+  >
 
-  type _UseLazyQuery = {
-    (
-      pathParams: PathParamsInput | Ref<PathParamsInput> | ComputedRef<PathParamsInput>,
-      options?: Omit<QueryOptions<Response, QueryParams, ErrorData>, 'queryParams' | 'onLoad' | 'enabled'>,
-    ): LazyQueryReturn<Response, PathParams, QueryParams, ErrorData>
-    <F extends () => PathParamsInput>(
-      pathParams: NoExcessReturn<PathParamsInput, F>,
-      options?: Omit<QueryOptions<Response, QueryParams, ErrorData>, 'queryParams' | 'onLoad' | 'enabled'>,
-    ): LazyQueryReturn<Response, PathParams, QueryParams, ErrorData>
-  }
+  type _UseLazyQuery = PathParamsHook<
+    PathParamsInput,
+    Omit<QueryOptions<Response, QueryParams, ErrorData>, 'queryParams' | 'onLoad' | 'enabled'>,
+    LazyQueryReturn<Response, PathParams, QueryParams, ErrorData>
+  >
 
   const _impl = (
     pathParams: ReactiveOr<PathParamsInput>,
@@ -241,10 +225,10 @@ function _queryWithParams<Op extends AllOps>(
      * - `isLoading`: Whether the query is loading
      * - `error`: Error object if the query failed
      * - `refetch`: Function to manually trigger a refetch
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'pending' | 'error' | 'success'
      *
-     * @param pathParams - Path parameters (object, ref, computed, or getter function)
+     * @param pathParams - Path parameters for the URL template
      * @param options - Query options (enabled, refetchInterval, etc.)
      * @returns Query result object
      */
@@ -254,25 +238,24 @@ function _queryWithParams<Op extends AllOps>(
      *
      * Returns an object with:
      * - `data`: The response data
-     * - `isPending`: True while a fetch is in progress
+     * - `isPending`: True until a fetch has succeeded or failed, also before the first fetch
      * - `isSuccess`: True after at least one successful fetch
      * - `isError`: True after a failed fetch
      * - `error`: The error from the last failed fetch
      * - `fetch`: Execute the query imperatively
      *
-     * @param pathParams - Path parameters (object, ref, computed, or getter function)
-     * @param options - Lazy query options (staleTime, errorHandler, axiosOptions)
+     * @param pathParams - Path parameters for the URL template
+     * @param options - Lazy query options (staleTime, axiosOptions)
      * @returns Lazy query result object
      */
     useLazyQuery: _lazyImpl as _UseLazyQuery,
     /**
      * Build a URL string for this operation without executing a fetch.
      *
-     * Useful when a URL is needed directly — e.g. for <img :src>, anchor hrefs,
+     * Useful when a URL is needed directly — e.g. for image sources, anchor hrefs,
      * or any context where the browser/native element handles the request.
      *
-     * Unlike `useQuery`, `urlFor` is synchronous and only accepts plain values —
-     * not refs, computed, or getter functions. Wrap in `computed(...)` for reactivity.
+     * Unlike `useQuery`, `urlFor` is synchronous and only accepts plain values.
      *
      * Only flat scalar query params are supported (see `buildUrl`).
      * The axios `baseURL` is read at call time.
@@ -326,7 +309,7 @@ function _mutationNoParams<Op extends AllOps>(
      * - `data`: The response data
      * - `isLoading`: Whether the mutation is in progress
      * - `error`: Error object if the mutation failed
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'idle' | 'pending' | 'error' | 'success'
      *
      * @param options - Mutation options (onSuccess, onError, etc.)
@@ -358,24 +341,17 @@ function _mutationWithParams<Op extends AllOps>(
   type QueryParams = ApiQueryParams<Op>
   type ErrorData = ApiErrorData<Op>
 
-  // Three-overload interface:
-  // 1. Deferred path params — omit or pass undefined/null; supply at mutateAsync() time via pathParams variable
-  // 2. Eager path params — object, Ref, or ComputedRef (exact via object-literal checking)
-  // 3. Getter function — exact via NoExcessReturn constraint
+  // The deferred form (path params supplied at mutateAsync() time) must stay first.
   type _UseMutation = {
     (
       pathParams?: undefined | null,
       options?: MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
     ): MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
-    (
-      pathParams: PathParamsInput | Ref<PathParamsInput> | ComputedRef<PathParamsInput>,
-      options?: MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
-    ): MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
-    <F extends () => PathParamsInput>(
-      pathParams: NoExcessReturn<PathParamsInput, F>,
-      options?: MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
-    ): MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
-  }
+  } & PathParamsHook<
+    PathParamsInput,
+    MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
+    MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
+  >
 
   const _impl = (
     pathParams: ReactiveOr<PathParamsInput> | undefined | null,
@@ -397,10 +373,10 @@ function _mutationWithParams<Op extends AllOps>(
      * - `data`: The response data
      * - `isLoading`: Whether the mutation is in progress
      * - `error`: Error object if the mutation failed
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'idle' | 'pending' | 'error' | 'success'
      *
-     * @param pathParams - Path parameters (object, ref, computed, getter function, or undefined/null for deferred supply at call time)
+     * @param pathParams - Path parameters for the URL template, or undefined/null for deferred supply at call time
      * @param options - Mutation options (onSuccess, onError, etc.)
      * @returns Mutation result object
      */
@@ -434,13 +410,13 @@ function _mutationWithParams<Op extends AllOps>(
  *
  * const api = createApiClient(axios.create({ baseURL: '/api' }))
  *
- * // In a Vue component:
+ * // In a component:
  * const { data: pets } = api.listPets.useQuery()
  * const create = api.createPet.useMutation()
  * create.mutate({ data: { name: 'Fluffy' } })
  * ```
  */
-export function createApiClient(axios: AxiosInstance, queryClient: QueryClient = defaultQueryClient) {
+export function createApiClient(axios: AxiosInstance, queryClient?: QueryClient) {
   const base: _Config = { axios, queryClient, operationsRegistry: _registry }
   return {
     /**

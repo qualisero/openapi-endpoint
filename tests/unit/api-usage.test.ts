@@ -7,7 +7,7 @@ import { mockAxios } from '../setup'
 import { createApiClient } from '../fixtures/api-client'
 import { createTestScope } from '../helpers'
 import type { Types } from '../fixtures/api-types'
-import type { Refetchable } from '@qualisero/openapi-endpoint'
+import type { Refetchable } from '@qualisero/sleeptight'
 
 /**
  * API Usage Patterns and Examples

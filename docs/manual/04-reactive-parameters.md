@@ -1,6 +1,6 @@
 # Reactive Parameters
 
-This guide covers how to use reactive parameters for queries and mutations with `@qualisero/openapi-endpoint`.
+This guide covers how to use reactive parameters for queries and mutations with `@qualisero/sleeptight`.
 
 ## What are Reactive Parameters?
 

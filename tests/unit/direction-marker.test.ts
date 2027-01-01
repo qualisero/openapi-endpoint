@@ -8,35 +8,17 @@
  *
  * When the marker is absent, no notice is logged.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { spawnSync } from 'child_process'
-import { buildSync } from 'esbuild'
-
-// Shared esbuild define — matches what cli-integration.test.ts uses.
-const ESBUILD_DEFINE = {
-  'import.meta.url': JSON.stringify('file:///tmp/openapi-codegen-bundle.js'),
-}
+import { runCli } from '../helpers/run-cli'
 
 const FINALIZED_SPEC = path.join(process.cwd(), 'tests/fixtures/finalized-openapi.json')
 const TOY_SPEC = path.join(process.cwd(), 'tests/fixtures/toy-openapi.json')
 const OUT_DIR = path.join(os.tmpdir(), 'openapi-marker-test-output')
 
 describe('x-direction-finalized marker detection', { timeout: 60_000 }, () => {
-  const CLI = path.join(os.tmpdir(), 'openapi-cli-marker-test-bundle.js')
-
-  beforeAll(() => {
-    buildSync({
-      entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-      bundle: true,
-      platform: 'node',
-      outfile: CLI,
-      define: ESBUILD_DEFINE,
-    })
-  })
-
   beforeEach(() => {
     if (fs.existsSync(OUT_DIR)) {
       fs.rmSync(OUT_DIR, { recursive: true, force: true })
@@ -51,7 +33,7 @@ describe('x-direction-finalized marker detection', { timeout: 60_000 }, () => {
   })
 
   it('logs the direction-finalized notice when x-direction-finalized: true is present in the spec', () => {
-    const result = spawnSync('node', [CLI, FINALIZED_SPEC, OUT_DIR], {
+    const result = runCli([FINALIZED_SPEC, OUT_DIR], {
       encoding: 'utf8',
       env: { ...process.env, NODE_ENV: 'test' },
     })
@@ -72,7 +54,7 @@ describe('x-direction-finalized marker detection', { timeout: 60_000 }, () => {
   })
 
   it('does not log the direction-finalized notice when the marker is absent', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, OUT_DIR], {
+    const result = runCli([TOY_SPEC, OUT_DIR], {
       encoding: 'utf8',
       env: { ...process.env, NODE_ENV: 'test' },
     })
@@ -88,7 +70,7 @@ describe('x-direction-finalized marker detection', { timeout: 60_000 }, () => {
   })
 
   it('logs the notice but omits the --use-strict-response advisory when that flag is already active', () => {
-    const result = spawnSync('node', [CLI, FINALIZED_SPEC, OUT_DIR, '--use-strict-response'], {
+    const result = runCli([FINALIZED_SPEC, OUT_DIR, '--use-strict-response'], {
       encoding: 'utf8',
       env: { ...process.env, NODE_ENV: 'test' },
     })

@@ -28,7 +28,7 @@ export default [
 
   // Global ignores
   {
-    ignores: ['dist/**', 'node_modules/**', '*.tgz', '*.d.ts', 'docs/**'],
+    ignores: ['dist/**', 'node_modules/**', '*.tgz', '*.d.ts', 'docs/**', 'tests/next-app/**'],
   },
 
   // TypeScript and JavaScript files

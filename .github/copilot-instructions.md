@@ -1,8 +1,8 @@
-# GitHub Copilot Instructions for @qualisero/openapi-endpoint
+# GitHub Copilot Instructions for @qualisero/sleeptight
 
 ## Project Overview
 
-This is a TypeScript library that provides type-safe OpenAPI integration for Vue Query (TanStack Query). The package enables developers to generate TypeScript types and operation definitions from OpenAPI specifications and use them seamlessly with Vue composition API and TanStack Query.
+This is a TypeScript library that provides type-safe OpenAPI integration for TanStack Query in Vue and React. The package enables developers to generate TypeScript types and operation definitions from OpenAPI specifications and use them with Vue or React and TanStack Query. Entries: `.` (framework-free core), `./vue`, `./react`.
 
 ### Key Features
 
@@ -18,15 +18,16 @@ This is a TypeScript library that provides type-safe OpenAPI integration for Vue
 ```
 src/
 ├── cli.ts                 # Command-line tool for code generation
-├── index.ts              # Main entry point and useOpenApi composable
-├── types.ts              # Core TypeScript type definitions
-├── openapi-query.ts      # Query operations (GET requests)
-├── openapi-mutation.ts   # Mutation operations (POST/PUT/PATCH/DELETE)
-├── openapi-endpoint.ts   # Generic endpoint handler
-├── openapi-helpers.ts    # Helper functions for operations
-└── openapi-utils.ts      # Utility functions for path resolution
+├── index.ts               # Core entry (framework-free)
+├── types.ts               # Framework-free type definitions
+├── endpoint-query.ts      # Framework-free query logic (GET requests)
+├── endpoint-mutation.ts   # Framework-free mutation logic (POST/PUT/PATCH/DELETE)
+├── error-policy.ts        # Global error policy
+├── openapi-utils.ts       # Path resolution and query keys
+├── vue/                   # Vue adapter (./vue): index.ts, query.ts, mutation.ts, helpers.ts, types.ts
+└── react/                 # React adapter (./react): index.ts, query.ts, mutation.ts, helpers.ts, types.ts
 bin/
-└── openapi-codegen.js    # CLI entry point
+└── sleeptight.js          # CLI entry point
 ```
 
 ## Current API Structure (Post-Streamlining)
@@ -180,10 +181,10 @@ The package provides a CLI tool for generating TypeScript definitions:
 
 ```bash
 # Generate from local OpenAPI file
-npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated
 
 # Generate from remote URL
-npx @qualisero/openapi-endpoint https://api.example.com/openapi.json ./src/api
+npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/api
 ```
 
 Generated files:
@@ -352,11 +353,11 @@ When making changes:
 
 The README includes several status badges that should be maintained:
 
-1. **NPM Version Badge**: `[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)` - Updates automatically with npm releases
-2. **CI Status Badge**: `[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)` - Shows current build status
-3. **Coverage Badge**: `[![codecov](https://codecov.io/gh/qualisero/openapi-endpoint/branch/main/graph/badge.svg)](https://codecov.io/gh/qualisero/openapi-endpoint)` - Shows test coverage percentage
+1. **NPM Version Badge**: `[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg)](https://badge.fury.io/js/@qualisero%2Fsleeptight)` - Updates automatically with npm releases
+2. **CI Status Badge**: `[![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)` - Shows current build status
+3. **Coverage Badge**: `[![codecov](https://codecov.io/gh/qualisero/sleeptight/branch/main/graph/badge.svg)](https://codecov.io/gh/qualisero/sleeptight)` - Shows test coverage percentage
 4. **License Badge**: `[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)` - Update if license changes
-5. **Bundle Size Badge**: `[![npm bundle size](https://img.shields.io/bundlephobia/minzip/@qualisero/openapi-endpoint)](https://bundlephobia.com/package/@qualisero/openapi-endpoint)` - Shows minified+gzipped package size
+5. **Bundle Size Badge**: `[![npm bundle size](https://img.shields.io/bundlephobia/minzip/@qualisero/sleeptight)](https://bundlephobia.com/package/@qualisero/sleeptight)` - Shows minified+gzipped package size
 
 When drafting PRs, verify that:
 
@@ -408,9 +409,9 @@ The package.json includes these important configurations:
 
 - **Type: module** - Uses ES modules exclusively
 - **Exports field** - Provides both types and import paths
-- **Bin field** - Exposes the CLI tool as `openapi-codegen`
+- **Bin field** - Exposes the CLI tool as `sleeptight`
 - **Files field** - Only dist and bin directories are published
-- **PeerDependencies** - Vue, TanStack Query, and Axios must be provided by consumers
+- **PeerDependencies** - Axios is required; Vue or React and the matching TanStack Query package are optional peers
 
 ### Available Scripts
 

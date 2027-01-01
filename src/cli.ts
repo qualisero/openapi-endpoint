@@ -1,5 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
+import { createRequire } from 'module'
 import * as prettier from 'prettier'
 import typescriptPlugin from 'prettier/plugins/typescript'
 import estreePlugin from 'prettier/plugins/estree'
@@ -38,7 +39,11 @@ interface ResolvedOptions {
   enumCase: EnumCase
   emitValueSchemasMode: 'request' | 'all' | null
   defaultNonNullable: boolean
+  framework?: Framework
 }
+
+type Framework = 'vue' | 'react'
+type GenerateOptions = ResolvedOptions & { framework: Framework }
 
 const DEFAULT_OPTIONS: ResolvedOptions = {
   excludePrefix: '_deprecated',
@@ -49,7 +54,7 @@ const DEFAULT_OPTIONS: ResolvedOptions = {
 }
 
 /**
- * Shape of openapi-codegen.config.json discovered in the working directory.
+ * Shape of sleeptight.config.json discovered in the working directory.
  *
  * @example
  * {
@@ -67,6 +72,8 @@ interface CodegenConfigOptions {
   /** Prefix of operationIds to exclude. Use JSON `false` to disable prefix exclusion; omit for the default ('_deprecated'). */
   excludePrefix?: string | false
   emitValueSchemas?: 'request' | 'all' | false
+  /** Target framework; omit to detect it from the TanStack adapter resolvable from the output directory. */
+  framework?: Framework
 }
 
 interface CodegenConfigSpec extends CodegenConfigOptions {
@@ -1110,8 +1117,7 @@ ${responsesNsEntries}
   // Only emit the RequireAll import when the Responses namespace uses it:
   // an unused import fails consumer builds with noUnusedLocals (TS6133), which
   // /* eslint-disable */ does not cover.
-  const requireAllImport =
-    responseSchemas.length > 0 ? "import type { RequireAll } from '@qualisero/openapi-endpoint'\n" : ''
+  const requireAllImport = responseSchemas.length > 0 ? "import type { RequireAll } from '@qualisero/sleeptight'\n" : ''
 
   const header = `/* eslint-disable */
 // Auto-generated from OpenAPI specification
@@ -1255,7 +1261,11 @@ function _generateOperationJSDoc(operationId: string, method: string, apiPath: s
   return lines.join('\n')
 }
 
-function generateApiClientContent(operationMap: Record<string, OperationInfo>, useStrictResponse = false): string {
+function generateApiClientContent(
+  operationMap: Record<string, OperationInfo>,
+  framework: Framework,
+  useStrictResponse = false,
+): string {
   const ids = Object.keys(operationMap).sort()
   const QUERY_HTTP = new Set(['GET', 'HEAD', 'OPTIONS'])
   const isQuery = (id: string) => QUERY_HTTP.has(operationMap[id].method)
@@ -1308,7 +1318,7 @@ function _queryNoParams<Op extends AllOps>(
      * - \`isLoading\`: Whether the query is loading
      * - \`error\`: Error object if the query failed
      * - \`refetch\`: Function to manually trigger a refetch
-     * - \`isPending\`: Alias for isLoading
+     * - \`isPending\`: True until the query has data or an error
      * - \`status\`: 'pending' | 'error' | 'success'
      *
      * @param options - Query options (enabled, refetchInterval, etc.)
@@ -1320,13 +1330,13 @@ function _queryNoParams<Op extends AllOps>(
      *
      * Returns an object with:
      * - \`data\`: The response data
-     * - \`isPending\`: True while a fetch is in progress
+     * - \`isPending\`: True until a fetch has succeeded or failed, also before the first fetch
      * - \`isSuccess\`: True after at least one successful fetch
      * - \`isError\`: True after a failed fetch
      * - \`error\`: The error from the last failed fetch
      * - \`fetch\`: Execute the query imperatively
      *
-     * @param options - Lazy query options (staleTime, errorHandler, axiosOptions)
+     * @param options - Lazy query options (staleTime, axiosOptions)
      * @returns Lazy query result object
      */
     useLazyQuery,
@@ -1360,29 +1370,17 @@ function _queryWithParams<Op extends AllOps>(
   type QueryParams = ApiQueryParams<Op>
   type ErrorData = ApiErrorData<Op>
 
-  // Two-overload interface: non-function (exact via object-literal checking) +
-  // getter function (exact via NoExcessReturn constraint).
-  type _UseQuery = {
-    (
-      pathParams: PathParamsInput | Ref<PathParamsInput> | ComputedRef<PathParamsInput>,
-      options?: QueryOptions<Response, QueryParams, ErrorData>,
-    ): QueryReturn<Response, PathParams, ErrorData>
-    <F extends () => PathParamsInput>(
-      pathParams: NoExcessReturn<PathParamsInput, F>,
-      options?: QueryOptions<Response, QueryParams, ErrorData>,
-    ): QueryReturn<Response, PathParams, ErrorData>
-  }
+  type _UseQuery = PathParamsHook<
+    PathParamsInput,
+    QueryOptions<Response, QueryParams, ErrorData>,
+    QueryReturn<Response, PathParams, ErrorData>
+  >
 
-  type _UseLazyQuery = {
-    (
-      pathParams: PathParamsInput | Ref<PathParamsInput> | ComputedRef<PathParamsInput>,
-      options?: Omit<QueryOptions<Response, QueryParams, ErrorData>, 'queryParams' | 'onLoad' | 'enabled'>,
-    ): LazyQueryReturn<Response, PathParams, QueryParams, ErrorData>
-    <F extends () => PathParamsInput>(
-      pathParams: NoExcessReturn<PathParamsInput, F>,
-      options?: Omit<QueryOptions<Response, QueryParams, ErrorData>, 'queryParams' | 'onLoad' | 'enabled'>,
-    ): LazyQueryReturn<Response, PathParams, QueryParams, ErrorData>
-  }
+  type _UseLazyQuery = PathParamsHook<
+    PathParamsInput,
+    Omit<QueryOptions<Response, QueryParams, ErrorData>, 'queryParams' | 'onLoad' | 'enabled'>,
+    LazyQueryReturn<Response, PathParams, QueryParams, ErrorData>
+  >
 
   const _impl = (
     pathParams: ReactiveOr<PathParamsInput>,
@@ -1413,10 +1411,10 @@ function _queryWithParams<Op extends AllOps>(
      * - \`isLoading\`: Whether the query is loading
      * - \`error\`: Error object if the query failed
      * - \`refetch\`: Function to manually trigger a refetch
-     * - \`isPending\`: Alias for isLoading
+     * - \`isPending\`: True until the query has data or an error
      * - \`status\`: 'pending' | 'error' | 'success'
      *
-     * @param pathParams - Path parameters (object, ref, computed, or getter function)
+     * @param pathParams - Path parameters for the URL template
      * @param options - Query options (enabled, refetchInterval, etc.)
      * @returns Query result object
      */
@@ -1426,25 +1424,24 @@ function _queryWithParams<Op extends AllOps>(
      *
      * Returns an object with:
      * - \`data\`: The response data
-     * - \`isPending\`: True while a fetch is in progress
+     * - \`isPending\`: True until a fetch has succeeded or failed, also before the first fetch
      * - \`isSuccess\`: True after at least one successful fetch
      * - \`isError\`: True after a failed fetch
      * - \`error\`: The error from the last failed fetch
      * - \`fetch\`: Execute the query imperatively
      *
-     * @param pathParams - Path parameters (object, ref, computed, or getter function)
-     * @param options - Lazy query options (staleTime, errorHandler, axiosOptions)
+     * @param pathParams - Path parameters for the URL template
+     * @param options - Lazy query options (staleTime, axiosOptions)
      * @returns Lazy query result object
      */
     useLazyQuery: _lazyImpl as _UseLazyQuery,
     /**
      * Build a URL string for this operation without executing a fetch.
      *
-     * Useful when a URL is needed directly — e.g. for <img :src>, anchor hrefs,
+     * Useful when a URL is needed directly — e.g. for image sources, anchor hrefs,
      * or any context where the browser/native element handles the request.
      *
-     * Unlike \`useQuery\`, \`urlFor\` is synchronous and only accepts plain values —
-     * not refs, computed, or getter functions. Wrap in \`computed(...)\` for reactivity.
+     * Unlike \`useQuery\`, \`urlFor\` is synchronous and only accepts plain values.
      *
      * Only flat scalar query params are supported (see \`buildUrl\`).
      * The axios \`baseURL\` is read at call time.
@@ -1498,7 +1495,7 @@ function _mutationNoParams<Op extends AllOps>(
      * - \`data\`: The response data
      * - \`isLoading\`: Whether the mutation is in progress
      * - \`error\`: Error object if the mutation failed
-     * - \`isPending\`: Alias for isLoading
+     * - \`isPending\`: True until the query has data or an error
      * - \`status\`: 'idle' | 'pending' | 'error' | 'success'
      *
      * @param options - Mutation options (onSuccess, onError, etc.)
@@ -1530,24 +1527,17 @@ function _mutationWithParams<Op extends AllOps>(
   type QueryParams = ApiQueryParams<Op>
   type ErrorData = ApiErrorData<Op>
 
-  // Three-overload interface:
-  // 1. Deferred path params — omit or pass undefined/null; supply at mutateAsync() time via pathParams variable
-  // 2. Eager path params — object, Ref, or ComputedRef (exact via object-literal checking)
-  // 3. Getter function — exact via NoExcessReturn constraint
+  // The deferred form (path params supplied at mutateAsync() time) must stay first.
   type _UseMutation = {
     (
       pathParams?: undefined | null,
       options?: MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
     ): MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
-    (
-      pathParams: PathParamsInput | Ref<PathParamsInput> | ComputedRef<PathParamsInput>,
-      options?: MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
-    ): MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
-    <F extends () => PathParamsInput>(
-      pathParams: NoExcessReturn<PathParamsInput, F>,
-      options?: MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
-    ): MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
-  }
+  } & PathParamsHook<
+    PathParamsInput,
+    MutationOptions<Response, PathParams, RequestBody, QueryParams, ErrorData>,
+    MutationReturn<Response, PathParams, RequestBody, QueryParams, ErrorData>
+  >
 
   const _impl = (
     pathParams: ReactiveOr<PathParamsInput> | undefined | null,
@@ -1569,10 +1559,10 @@ function _mutationWithParams<Op extends AllOps>(
      * - \`data\`: The response data
      * - \`isLoading\`: Whether the mutation is in progress
      * - \`error\`: Error object if the mutation failed
-     * - \`isPending\`: Alias for isLoading
+     * - \`isPending\`: True until the query has data or an error
      * - \`status\`: 'idle' | 'pending' | 'error' | 'success'
      *
-     * @param pathParams - Path parameters (object, ref, computed, getter function, or undefined/null for deferred supply at call time)
+     * @param pathParams - Path parameters for the URL template, or undefined/null for deferred supply at call time
      * @param options - Mutation options (onSuccess, onError, etc.)
      * @returns Mutation result object
      */
@@ -1648,12 +1638,10 @@ function _mutationWithParams<Op extends AllOps>(
 // Use \`createApiClient\` to instantiate a fully-typed API client.
 
 import type { AxiosInstance } from 'axios'
-import type { Ref, ComputedRef } from 'vue'
 import {
   useEndpointQuery,
   useEndpointMutation,
   useEndpointLazyQuery,
-  defaultQueryClient,
   HttpMethod,
   buildUrl,
   type QueryOptions,
@@ -1662,11 +1650,9 @@ import {
   type MutationReturn,
   type LazyQueryReturn,
   type ReactiveOr,
-  type NoExcessReturn,
-  type MaybeRefOrGetter,
-} from '@qualisero/openapi-endpoint'
-
-import type { QueryClient } from '@tanstack/vue-query'
+  type PathParamsHook,
+  type QueryClient,
+} from '@qualisero/sleeptight/${framework}'
 
 import type {
   ApiResponse${useStrictResponse ? ',\n  ApiResponseStrict' : ''},
@@ -1676,11 +1662,11 @@ import type {
   ApiQueryParams,
   ApiErrorData,
   operations,
-} from './api-operations.js'
+} from './api-operations'
 
 import {
 ${enumImports}
-} from './api-operations.js'
+} from './api-operations'
 
 // ============================================================================
 // Operations registry (for invalidateOperations support)
@@ -1696,7 +1682,7 @@ ${registryEntries}
 
 type _Config = {
   axios: AxiosInstance
-  queryClient: QueryClient
+  queryClient: QueryClient | undefined
   operationsRegistry: typeof _registry
 }
 
@@ -1704,7 +1690,7 @@ type _Config = {
 // Type alias for path params cast (avoids repetition)
 // ============================================================================
 
-type _PathParamsCast = MaybeRefOrGetter<Record<string, string | number | undefined> | null | undefined>
+type _PathParamsCast = ReactiveOr<Record<string, string | number | undefined> | null | undefined>
 
 // ============================================================================
 // Type alias for all operations
@@ -1738,13 +1724,13 @@ ${helpers}
  *
  * const api = createApiClient(axios.create({ baseURL: '/api' }))
  *
- * // In a Vue component:
+ * // In a component:
  * const { data: pets } = api.listPets.useQuery()
  * const create = api.createPet.useMutation()
  * create.mutate({ data: { name: 'Fluffy' } })
  * \`\`\`
  */
-export function createApiClient(axios: AxiosInstance, queryClient: QueryClient = defaultQueryClient) {
+export function createApiClient(axios: AxiosInstance, queryClient?: QueryClient) {
   const base: _Config = { axios, queryClient, operationsRegistry: _registry }
   return {
 ${factoryCalls}
@@ -1760,10 +1746,11 @@ async function generateApiClientFile(
   openApiSpec: OpenAPISpec,
   outputDir: string,
   excludePrefix: string | null,
+  framework: Framework,
   useStrictResponse = false,
 ): Promise<void> {
   const operationMap = buildOperationMap(openApiSpec, excludePrefix)
-  const content = await formatTs(generateApiClientContent(operationMap, useStrictResponse))
+  const content = await formatTs(generateApiClientContent(operationMap, framework, useStrictResponse))
   fs.writeFileSync(path.join(outputDir, 'api-client.ts'), content)
   console.log(`✅ Generated api-client.ts (${Object.keys(operationMap).length} operations)`)
 }
@@ -1772,14 +1759,14 @@ async function generateApiClientFile(
 
 function printUsage(): void {
   console.log(`
-Usage: npx @qualisero/openapi-endpoint <openapi-input> <output-directory> [options]
-       npx @qualisero/openapi-endpoint   (no args: discovers openapi-codegen.config.json in cwd)
+Usage: npx @qualisero/sleeptight <openapi-input> <output-directory> [options]
+       npx @qualisero/sleeptight   (no args: discovers sleeptight.config.json in cwd)
 
 Config-file mode:
-  Create openapi-codegen.config.json in your project root to codegen multiple specs in one
+  Create sleeptight.config.json in your project root to codegen multiple specs in one
   invocation. Running with no arguments discovers and uses the config automatically.
 
-  Example openapi-codegen.config.json:
+  Example sleeptight.config.json:
     {
       "options": { "enumCase": "const", "defaultNonNullable": false },
       "specs": [
@@ -1815,17 +1802,21 @@ Options:
                                 Only sound for responses ("the server fills the default"). For request bodies,
                                 defaultNonNullable:true makes PATCH group fields non-optional, which is incorrect.
                                 Pass 'false' to opt in to the future default: schema-declared optionality is kept.
+  --framework vue|react         Target framework (default: detected from whichever of @tanstack/vue-query or
+                                @tanstack/react-query resolves from the output directory; codegen fails if
+                                neither or both do). In config-file mode, set "framework" instead.
   --help, -h                    Show this help message
 
 Examples:
-  npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated
-  npx @qualisero/openapi-endpoint https://api.example.com/openapi.json ./src/api
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --exclude-prefix _internal
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --exclude-prefix false
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --use-strict-response true
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --enum-case const
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --emit-value-schemas
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --emit-value-schemas all
+  npx @qualisero/sleeptight ./api/openapi.json ./src/generated
+  npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/api
+  npx @qualisero/sleeptight ./api.json ./src/gen --exclude-prefix _internal
+  npx @qualisero/sleeptight ./api.json ./src/gen --exclude-prefix false
+  npx @qualisero/sleeptight ./api.json ./src/gen --use-strict-response true
+  npx @qualisero/sleeptight ./api.json ./src/gen --enum-case const
+  npx @qualisero/sleeptight ./api.json ./src/gen --emit-value-schemas
+  npx @qualisero/sleeptight ./api.json ./src/gen --emit-value-schemas all
+  npx @qualisero/sleeptight ./api.json ./src/gen --framework react
 
 This command will generate:
   - openapi-types.ts        (TypeScript types from OpenAPI spec)
@@ -2087,7 +2078,7 @@ export type ApiError<K extends AllOps> = _ApiErrorOf<operations, K>`
   return `// Auto-generated from OpenAPI specification - do not edit manually
 
 import type { operations } from './openapi-types'
-import { HttpMethod } from '@qualisero/openapi-endpoint'
+import { HttpMethod } from '@qualisero/sleeptight'
 import type {
   ApiResponse as _ApiResponse,
   ApiResponseStrict as _ApiResponseStrict,
@@ -2097,7 +2088,7 @@ import type {
   ApiQueryParams as _ApiQueryParams,
   ApiErrorData as _ApiErrorData,
   ApiErrorOf as _ApiErrorOf,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 
 export type { operations }
 
@@ -2220,7 +2211,7 @@ import type {
   ApiRequest as _ApiRequest,
   ApiPathParams as _ApiPathParams,
   ApiQueryParams as _ApiQueryParams,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 import type { operations as OpenApiOperations } from './openapi-types'
 
 /**
@@ -2388,7 +2379,7 @@ function generateApiValueSchemasContent(
   return `// Auto-generated from OpenAPI specification - do not edit manually
 
 import type { operations } from './openapi-types'
-import type { ValueSchema, SchemaDefs } from '@qualisero/openapi-endpoint'
+import type { ValueSchema, SchemaDefs } from '@qualisero/sleeptight'
 
 export const schemaDefs: SchemaDefs = ${schemaDefsJson}
 
@@ -2504,7 +2495,7 @@ function logDirectionFinalizedNotice(openApiSpec: OpenAPISpec, useStrictResponse
  * Core generation pipeline for a single spec. All CLI paths (positional args and config-file)
  * converge here.
  */
-async function generateForSpec(openapiInput: string, outputDir: string, opts: ResolvedOptions): Promise<void> {
+async function generateForSpec(openapiInput: string, outputDir: string, opts: GenerateOptions): Promise<void> {
   const { excludePrefix, useStrictResponse, enumCase, emitValueSchemasMode, defaultNonNullable } = opts
 
   // Ensure output directory exists
@@ -2540,7 +2531,7 @@ async function generateForSpec(openapiInput: string, outputDir: string, opts: Re
     generateApiSchemas(openapiContentWithIds, outputDir, excludePrefix),
     generateApiOperationsFile(openApiSpec, outputDir, excludePrefix, schemaEnumNames, enumCase),
     generateApiTypesFile(openApiSpec, outputDir, excludePrefix, enumCase),
-    generateApiClientFile(openApiSpec, outputDir, excludePrefix, useStrictResponse),
+    generateApiClientFile(openApiSpec, outputDir, excludePrefix, opts.framework, useStrictResponse),
     ...(emitValueSchemasMode !== null
       ? [generateApiValueSchemasFile(openApiSpec, outputDir, excludePrefix, emitValueSchemasMode)]
       : []),
@@ -2562,11 +2553,41 @@ function mergeConfigOptions(base: ResolvedOptions, overrides: CodegenConfigOptio
   if (overrides.emitValueSchemas !== undefined) {
     result.emitValueSchemasMode = overrides.emitValueSchemas === false ? null : overrides.emitValueSchemas
   }
+  if (overrides.framework !== undefined) result.framework = overrides.framework
   return result
 }
 
+/** Frameworks whose TanStack adapter resolves from `outDir`, i.e. what the generated files' imports will see. */
+export function detectFramework(outDir: string): Framework[] {
+  // createRequire needs an absolute path; neither the file nor the directory has to exist.
+  const require = createRequire(path.resolve(outDir, 'noop.js'))
+  return (['vue', 'react'] as const).filter((framework) => {
+    try {
+      require.resolve(`@tanstack/${framework}-query/package.json`)
+      return true
+    } catch {
+      return false
+    }
+  })
+}
+
+/** Explicit value, else the single detected adapter, else throw. */
+function resolveFramework(
+  explicit: Framework | undefined,
+  outDir: string,
+): { framework: Framework; reason: 'explicit' | 'detected' } {
+  if (explicit !== undefined) return { framework: explicit, reason: 'explicit' }
+  const found = detectFramework(outDir)
+  if (found.length === 1) return { framework: found[0], reason: 'detected' }
+  throw new Error(
+    `Cannot detect the framework from ${outDir}: ${found.length === 0 ? 'none found' : 'both found'} ` +
+      `(@tanstack/vue-query, @tanstack/react-query). Pass --framework vue|react, ` +
+      `or set "framework" in sleeptight.config.json.`,
+  )
+}
+
 /**
- * Load and validate openapi-codegen.config.json from the given path.
+ * Load and validate sleeptight.config.json from the given path.
  * Throws if the file is malformed or missing required fields.
  */
 function loadCodegenConfig(configPath: string): CodegenConfig {
@@ -2633,12 +2654,16 @@ function validateConfigOptions(obj: unknown, context: string): void {
       `${context}.emitValueSchemas: must be 'request', 'all', or false (got ${JSON.stringify(o.emitValueSchemas)})`,
     )
   }
+  if (o.framework !== undefined && o.framework !== 'vue' && o.framework !== 'react') {
+    throw new Error(`${context}.framework: must be 'vue' or 'react' (got ${JSON.stringify(o.framework)})`)
+  }
 }
 
 /**
  * Log the resolved options for a spec run.
  */
-function logOptions(opts: ResolvedOptions): void {
+function logOptions(opts: ResolvedOptions, frameworkReason: 'explicit' | 'detected'): void {
+  console.log(`✅ Framework: ${opts.framework} (${frameworkReason})`)
   if (opts.excludePrefix) {
     console.log(`🚫 Excluding operations with operationId prefix: '${opts.excludePrefix}'`)
   } else {
@@ -2677,11 +2702,16 @@ async function main(): Promise<void> {
   }
 
   // ─── Config-file mode ───────────────────────────────────────────────────────
-  // When invoked with no positional args, discover openapi-codegen.config.json
+  // When invoked with no positional args, discover sleeptight.config.json
   // in the working directory and run codegen for every spec entry.
   if (args.length === 0) {
-    const configPath = path.join(process.cwd(), 'openapi-codegen.config.json')
+    const configPath = path.join(process.cwd(), 'sleeptight.config.json')
     if (!fs.existsSync(configPath)) {
+      // The config file was named after the old package name: without this an upgraded project would print help and generate nothing.
+      if (fs.existsSync(path.join(process.cwd(), 'openapi-codegen.config.json'))) {
+        console.error('❌ Error: Rename openapi-codegen.config.json to sleeptight.config.json')
+        process.exit(1)
+      }
       printUsage()
       process.exit(0)
     }
@@ -2697,15 +2727,25 @@ async function main(): Promise<void> {
     console.log(`📋 Loaded config: ${configPath} (${cfg.specs.length} spec(s))`)
     const sharedOpts = mergeConfigOptions(DEFAULT_OPTIONS, cfg.options ?? {})
 
-    for (let i = 0; i < cfg.specs.length; i++) {
-      const specEntry = cfg.specs[i]
+    // Resolve every spec's framework before generating any: one failure must write nothing.
+    const runs = cfg.specs.map((specEntry, i) => {
       const specOpts = mergeConfigOptions(sharedOpts, specEntry)
       const inputPath = path.resolve(path.dirname(configPath), specEntry.input)
       const outputDir = path.resolve(path.dirname(configPath), specEntry.output)
-      console.log(`\n▶ Spec ${i + 1}/${cfg.specs.length}: ${specEntry.input} → ${specEntry.output}`)
-      logOptions(specOpts)
       try {
-        await generateForSpec(inputPath, outputDir, specOpts)
+        const { framework, reason } = resolveFramework(specOpts.framework, outputDir)
+        return { specEntry, inputPath, outputDir, opts: { ...specOpts, framework }, reason }
+      } catch (err) {
+        console.error(`❌ Error in spec ${i + 1}:`, err instanceof Error ? err.message : err)
+        process.exit(1)
+      }
+    })
+
+    for (const [i, { specEntry, inputPath, outputDir, opts, reason }] of runs.entries()) {
+      console.log(`\n▶ Spec ${i + 1}/${cfg.specs.length}: ${specEntry.input} → ${specEntry.output}`)
+      logOptions(opts, reason)
+      try {
+        await generateForSpec(inputPath, outputDir, opts)
       } catch (err) {
         console.error(`❌ Error generating spec ${i + 1}:`, err instanceof Error ? err.message : err)
         process.exit(1)
@@ -2731,6 +2771,7 @@ async function main(): Promise<void> {
   let enumCase: EnumCase = DEFAULT_OPTIONS.enumCase
   let emitValueSchemasMode: 'request' | 'all' | null = DEFAULT_OPTIONS.emitValueSchemasMode
   let defaultNonNullable: boolean = DEFAULT_OPTIONS.defaultNonNullable
+  let explicitFramework: Framework | undefined
 
   for (let i = 0; i < optionArgs.length; i++) {
     if (optionArgs[i] === '--exclude-prefix') {
@@ -2801,6 +2842,15 @@ async function main(): Promise<void> {
         printUsage()
         process.exit(1)
       }
+    } else if (optionArgs[i] === '--framework') {
+      const value = optionArgs[i + 1]
+      if (value !== 'vue' && value !== 'react') {
+        console.error(`❌ Error: --framework must be 'vue' or 'react', got: ${JSON.stringify(value ?? null)}`)
+        printUsage()
+        process.exit(1)
+      }
+      explicitFramework = value
+      i++ // Skip next arg since we consumed it
     } else {
       console.error(`❌ Error: Unknown option: ${JSON.stringify(optionArgs[i])}`)
       printUsage()
@@ -2808,10 +2858,17 @@ async function main(): Promise<void> {
     }
   }
 
-  const opts: ResolvedOptions = { excludePrefix, useStrictResponse, enumCase, emitValueSchemasMode, defaultNonNullable }
-  logOptions(opts)
-
   try {
+    const { framework, reason } = resolveFramework(explicitFramework, outputDir)
+    const opts: GenerateOptions = {
+      excludePrefix,
+      useStrictResponse,
+      enumCase,
+      emitValueSchemasMode,
+      defaultNonNullable,
+      framework,
+    }
+    logOptions(opts, reason)
     await generateForSpec(openapiInput, outputDir, opts)
     console.log('🎉 Code generation completed successfully!')
   } catch (error) {

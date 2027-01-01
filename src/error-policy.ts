@@ -8,7 +8,7 @@ import type { EndpointConfig, ApiErrorContext, ApiErrorPolicy, ApiErrorPolicyOpt
  * via `createApiErrorCaches`. One file owns the wire format so hooks and caches
  * cannot drift independently.
  */
-export const ERROR_POLICY_META_KEY = '__openapiEndpoint'
+export const ERROR_POLICY_META_KEY = '__sleeptight'
 
 /**
  * Wire format stored under `ERROR_POLICY_META_KEY` in TanStack query/mutation

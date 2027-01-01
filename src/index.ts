@@ -1,31 +1,5 @@
-// ============================================================================
-// Core primitives (called by generated api-client.ts)
-// ============================================================================
-export { useEndpointQuery, useEndpointLazyQuery } from './vue/query'
-export { useEndpointMutation } from './vue/mutation'
-export { defaultQueryClient, createApiErrorCaches } from './vue/helpers'
 export { ERROR_POLICY_META_KEY } from './error-policy'
 
-// ============================================================================
-// Return types (used in component / composable signatures)
-// ============================================================================
-export type { QueryReturn, LazyQueryReturn } from './vue/query'
-export type { MutationReturn } from './vue/mutation'
-
-// ============================================================================
-// Option types (used in component / composable signatures)
-// ============================================================================
-export type {
-  // Endpoint config (used in generated api-client.ts)
-  EndpointConfig,
-
-  // Options
-  QueryOptions,
-  MutationOptions,
-
-  // Reactive helpers
-  ReactiveOr,
-} from './vue/types'
 export type {
   // Framework-independent building blocks
   QueryClientLike,
@@ -123,9 +97,3 @@ export { buildUrl } from './openapi-utils'
 // ============================================================================
 export type { ValueSchema, ValueSchemaObject, SchemaDefs, SchemaField } from './value-schemas'
 export { resolveSchema, fieldsOf } from './value-schemas'
-
-// ============================================================================
-// Re-export Vue types (ensures consumer's version is used)
-// ============================================================================
-export type { Ref, ComputedRef, ShallowRef } from 'vue'
-export type { MaybeRefOrGetter } from '@vue/reactivity'

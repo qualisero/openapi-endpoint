@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2027-01-01
+
+**This release is breaking.** The package is renamed from `@qualisero/openapi-endpoint` to `@qualisero/sleeptight`, and the Vue composables moved to the `@qualisero/sleeptight/vue` entry.
+
+### Migration
+
+1. Swap the package: `npm uninstall @qualisero/openapi-endpoint`, then `npm install @qualisero/sleeptight vue @tanstack/vue-query`. List `vue` and `@tanstack/vue-query` in your app's own `package.json`: the package no longer requires them.
+2. In hand-written code, replace `@qualisero/openapi-endpoint` with `@qualisero/sleeptight/vue` project-wide. The Vue entry re-exports the whole core, so every symbol of the old root is there.
+3. Rename `openapi-codegen.config.json` to `sleeptight.config.json`, if you have one. The content does not change.
+4. Regenerate with `npx @qualisero/sleeptight <spec> <outdir>` and update the script that runs the code generator. Pass `--framework vue` (or set `"framework": "vue"` in the config file) if detection fails: neither TanStack adapter resolves from the output directory, or both do.
+
+The existing CLI flags, the generated file names, `createApiClient(axios, queryClient)` and the hook calls do not change. An npm alias from the old name does not work, because previously generated clients import Vue symbols from the package root. See also [Migration from openapi-endpoint](https://github.com/qualisero/sleeptight#migration-from-openapi-endpoint).
+
+### Added
+
+- React support: a React adapter for `@tanstack/react-query`, and generated React clients. See the React guide in `docs/manual/10-react.md`.
+- Entries `@qualisero/sleeptight/vue` and `@qualisero/sleeptight/react`. Each exports its adapter and everything in the core: import hooks, option and return types, `createApiErrorCaches` and (Vue) `defaultQueryClient` from there.
+- CLI option `--framework vue|react`, and the config key `framework` in `options` and per spec. Without it, the framework is detected from which TanStack adapter resolves from the output directory.
+
+### Changed
+
+- **Breaking:** the package is renamed to `@qualisero/sleeptight`.
+- **Breaking:** the root entry `@qualisero/sleeptight` is framework-free. It no longer exports the composables, `createApiErrorCaches`, `defaultQueryClient`, the Vue option and return types, or the Vue types (`Ref`, `ComputedRef`, `ShallowRef`, `MaybeRefOrGetter`).
+- **Breaking:** the CLI fails, and writes nothing, when no framework is given and it cannot detect exactly one.
+- **Breaking:** the config file is now `sleeptight.config.json`. The CLI exits with an error if only `openapi-codegen.config.json` is present.
+- **Breaking:** the bin is renamed from `openapi-codegen` to `sleeptight`.
+- **Breaking:** the value of `ERROR_POLICY_META_KEY` changes from `'__openapiEndpoint'` to `'__sleeptight'`.
+- `@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies. `vue` is no longer a declared peer: with an optional `vue >=3.3` peer, npm 10 fails to install the package in a React app. The Vue adapter still needs Vue 3.3 or higher.
+- The second parameter of the generated `createApiClient` is optional and has no default value. Vue behaviour is the same: without it the hooks use `defaultQueryClient`.
+- The log prefix of library warnings is now `[sleeptight]`.
+- The generated `api-client.ts` imports `./api-operations` without a `.js` suffix: Turbopack (Next.js) cannot resolve the suffixed import to the `.ts` file.
+
+### Removed
+
+- The `@vue/reactivity` peer dependency.
+
+### Fixed
+
+- A mutation response is cached, and its queries invalidated, under the path params the request was sent with. Before, hook-time params that changed while the request was in flight moved the PUT or PATCH response to the new params' cache key.
+
 ## [0.30.3] - 2027-01-01
 
 ### Changed

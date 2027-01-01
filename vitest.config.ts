@@ -23,7 +23,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
-      '@qualisero/openapi-endpoint': path.resolve(import.meta.dirname, './src'),
+      '@qualisero/sleeptight': path.resolve(import.meta.dirname, './src'),
     },
   },
 })

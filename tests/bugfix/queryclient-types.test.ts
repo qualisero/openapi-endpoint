@@ -9,9 +9,9 @@
 
 import type { AxiosInstance } from 'axios'
 import { QueryClient } from '@tanstack/vue-query'
-import type { EndpointConfig } from '@qualisero/openapi-endpoint'
-import { HttpMethod } from '@qualisero/openapi-endpoint'
-import { defaultQueryClient } from '@qualisero/openapi-endpoint'
+import type { EndpointConfig } from '@qualisero/sleeptight/vue'
+import { HttpMethod } from '@qualisero/sleeptight/vue'
+import { defaultQueryClient } from '@qualisero/sleeptight/vue'
 import { describe, it, expect } from 'vitest'
 
 describe('Bugfix: QueryClient type compatibility', () => {

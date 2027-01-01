@@ -93,7 +93,8 @@ export interface QueryClientLike {
  */
 export interface EndpointConfig<TClient extends QueryClientLike = QueryClientLike> {
   axios: AxiosInstance
-  queryClient: TClient
+  // `| undefined` keeps the generated `{ axios, queryClient }` valid under `exactOptionalPropertyTypes`.
+  queryClient?: TClient | undefined
   /** The OpenAPI path template, e.g. `/pets/{petId}` */
   path: string
   method: HttpMethod
@@ -597,7 +598,7 @@ export type Writable<T> = T extends (infer E)[]
  *
  * @example
  * ```ts
- * import type { Mutable, RequireAll } from '@qualisero/openapi-endpoint'
+ * import type { Mutable, RequireAll } from '@qualisero/sleeptight'
  * import type { components } from './openapi-types'
  *
  * // Pinia store state — fully mutable, all fields present:

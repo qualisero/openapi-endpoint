@@ -1,11 +1,11 @@
 {
-  "name": "@qualisero/openapi-endpoint",
-  "version": "0.30.3",
+  "name": "@qualisero/sleeptight",
+  "version": "0.31.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qualisero/openapi-endpoint.git"
+    "url": "git+https://github.com/qualisero/sleeptight.git"
   },
-  "description": "Type-safe OpenAPI integration for Vue Query",
+  "description": "Type-safe OpenAPI REST client for Vue and React, built on TanStack Query and axios",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "type": "module",
@@ -13,6 +13,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
     }
   },
   "files": [
@@ -20,15 +28,17 @@
     "bin"
   ],
   "bin": {
-    "openapi-codegen": "bin/openapi-codegen.js"
+    "sleeptight": "bin/sleeptight.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/fix-esm-imports.js",
+    "fixtures": "F=tests/fixtures/toy-openapi.json B=/tmp/sleeptight-fixtures-cli.js && esbuild src/cli.ts --bundle --platform=node --outfile=$B --log-level=warning '--define:import.meta.url=\"file:///tmp/sleeptight-bundle.js\"' && node $B $F tests/fixtures --framework vue && node $B $F tests/fixtures/react --framework react",
     "dev": "vitest",
     "test": "vitest",
     "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
+    "test:next": "node scripts/test-next.js",
     "check": "npm run types && npm run types:test && npm run lint && npm run format:check",
     "fix": "npm run lint:fix && npm run format",
     "types": "tsc --noEmit",
@@ -42,12 +52,16 @@
     "prepublishOnly": "npm run build && npm run check"
   },
   "keywords": [
-    "vue",
     "openapi",
     "rest",
     "api",
+    "vue",
+    "react",
     "vue-query",
+    "react-query",
     "tanstack-query",
+    "axios",
+    "codegen",
     "typescript"
   ],
   "publishConfig": {
@@ -55,10 +69,21 @@
     "provenance": true
   },
   "peerDependencies": {
+    "@tanstack/react-query": ">=5.90",
     "@tanstack/vue-query": ">=5.90",
-    "@vue/reactivity": ">=3.3",
     "axios": ">=1.12",
-    "vue": ">=3.3"
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "@tanstack/vue-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   },
   "dependencies": {
     "openapi-typesafe": "1.0.0-rc.16",
@@ -66,7 +91,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@tanstack/react-query": "^5.109.0",
+    "@tanstack/vue-query": "^5.109.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.4",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
     "@vitest/coverage-v8": "^5.1.2",
@@ -80,9 +111,12 @@
     "gh-pages": "^6.3.0",
     "globals": "^17.14.0",
     "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.49"
   },
   "prettier": {
     "semi": false,

@@ -16,7 +16,7 @@ import { ref } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { QueryClient } from '@tanstack/vue-query'
 import type { AxiosError } from 'axios'
-import { createApiErrorCaches, ERROR_POLICY_META_KEY, type ApiErrorContext } from '@qualisero/openapi-endpoint'
+import { createApiErrorCaches, ERROR_POLICY_META_KEY, type ApiErrorContext } from '@qualisero/sleeptight/vue'
 import { mockAxios } from '../setup'
 import { createTestScope } from '../helpers'
 

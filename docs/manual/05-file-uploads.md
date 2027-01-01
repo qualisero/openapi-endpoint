@@ -1,6 +1,6 @@
 # File Uploads
 
-This guide covers how to handle file uploads using `multipart/form-data` with `@qualisero/openapi-endpoint`.
+This guide covers how to handle file uploads using `multipart/form-data` with `@qualisero/sleeptight`.
 
 ## File Upload Overview
 

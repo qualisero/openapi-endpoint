@@ -1,12 +1,16 @@
-import { computed, shallowRef, watch, toValue, type ComputedRef, type ShallowRef } from 'vue'
-import type { MaybeRefOrGetter } from '@vue/reactivity'
+import { computed, shallowRef, watch, toValue, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query'
 import type { AxiosError } from 'axios'
 
 import type { LazyQueryFetchOptions } from '../types'
 import type { EndpointConfig, QueryOptions } from './types'
 import { assertQueryMethod, buildQueryFn, lazyFetch, QUERY_DEFAULTS } from '../endpoint-query'
-import { normalizeParamsOptions, stampReactiveErrorPolicyMeta, useResolvedOperation } from './helpers'
+import {
+  defaultQueryClient,
+  normalizeParamsOptions,
+  stampReactiveErrorPolicyMeta,
+  useResolvedOperation,
+} from './helpers'
 
 /**
  * Return type of `useEndpointQuery` (the `useQuery` composable on a generated namespace).
@@ -159,7 +163,7 @@ export function useEndpointQuery<
     ...useQueryOptions,
   } as unknown as Parameters<typeof useQuery>[0]
 
-  const query = useQuery(queryOptions, config.queryClient)
+  const query = useQuery(queryOptions, config.queryClient ?? defaultQueryClient)
 
   const onLoadCallbacks = new Set<(data: TResponse) => void>()
   if (onLoadInit) onLoadCallbacks.add(onLoadInit)
@@ -270,7 +274,7 @@ export function useEndpointLazyQuery<
 
   const fetch = (fetchOptions?: LazyQueryFetchOptions<TQueryParams>): Promise<TResponse> =>
     lazyFetch<TResponse, TQueryParams>(
-      config.queryClient,
+      config.queryClient ?? defaultQueryClient,
       config,
       // Getters, not values: a retry reads the path current at request time, as before the extraction.
       {

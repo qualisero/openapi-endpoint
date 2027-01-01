@@ -12,33 +12,18 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import * as fs from 'fs'
-import * as os from 'os'
 import * as path from 'path'
-import { spawnSync } from 'child_process'
-import { buildSync } from 'esbuild'
+import { runCli } from '../helpers/run-cli'
 
-const ESBUILD_DEFINE = {
-  'import.meta.url': JSON.stringify('file:///tmp/openapi-codegen-bundle.js'),
-}
-
-const CLI = path.join(os.tmpdir(), 'openapi-cli-direction-test-bundle.js')
 const DIRECTION_SPEC = path.join(process.cwd(), 'tests/fixtures/direction-openapi.json')
 const outDir = '/tmp/openapi-direction-test-output'
 
 beforeAll(() => {
-  buildSync({
-    entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-    bundle: true,
-    platform: 'node',
-    outfile: CLI,
-    define: ESBUILD_DEFINE,
-  })
-
   if (fs.existsSync(outDir)) {
     fs.rmSync(outDir, { recursive: true, force: true })
   }
 
-  const result = spawnSync('node', [CLI, DIRECTION_SPEC, outDir], {
+  const result = runCli([DIRECTION_SPEC, outDir], {
     encoding: 'utf8',
     timeout: 60_000,
   })
@@ -91,7 +76,7 @@ describe('api-schemas.ts — Responses namespace', { timeout: 60_000 }, () => {
   })
 
   it('imports RequireAll from the package', () => {
-    expect(schemasContent).toContain("import type { RequireAll } from '@qualisero/openapi-endpoint'")
+    expect(schemasContent).toContain("import type { RequireAll } from '@qualisero/sleeptight'")
   })
 
   it('wraps each Responses member in RequireAll', () => {
@@ -257,7 +242,7 @@ describe('api-schemas.ts — no response-reachable schemas', { timeout: 60_000 }
     if (fs.existsSync(emptyOutDir)) {
       fs.rmSync(emptyOutDir, { recursive: true, force: true })
     }
-    const result = spawnSync('node', [CLI, emptySpecPath, emptyOutDir], { encoding: 'utf8', timeout: 60_000 })
+    const result = runCli([emptySpecPath, emptyOutDir], { encoding: 'utf8', timeout: 60_000 })
     if (result.status !== 0) {
       throw new Error(`CLI failed:\n${(result.stdout ?? '') + (result.stderr ?? '')}`)
     }

@@ -1,11 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { runInNewContext } from 'vm'
-import { spawnSync } from 'child_process'
-import { buildSync } from 'esbuild'
+import { runCli } from '../helpers/run-cli'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
 import { resolveSchema } from '@/value-schemas'
@@ -47,23 +46,10 @@ function extractConstJson(fileText: string, constName: string): string {
 // ---------------------------------------------------------------------------
 
 describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 }, () => {
-  const CLI = path.join(os.tmpdir(), 'openapi-cli-value-schemas-bundle.js')
   const VALUE_SPEC = path.join(process.cwd(), 'tests/fixtures/value-schemas-openapi.json')
   const VALUE_31_SPEC = path.join(process.cwd(), 'tests/fixtures/value-schemas-31-openapi.json')
   const SKIP_SPEC = path.join(process.cwd(), 'tests/fixtures/value-schemas-skip-openapi.json')
   let outDir: string
-
-  beforeAll(() => {
-    buildSync({
-      entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-      bundle: true,
-      platform: 'node',
-      outfile: CLI,
-      // prettier (a CLI dependency) uses import.meta.url in its CJS wrapper;
-      // define it to a placeholder URL so createRequire initialises successfully.
-      define: { 'import.meta.url': JSON.stringify('file:///tmp/openapi-codegen-bundle.js') },
-    })
-  })
 
   beforeEach(() => {
     outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openapi-value-schemas-test-'))
@@ -78,7 +64,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── absence without flag ──────────────────────────────────────────────────
 
   it('does NOT emit api-value-schemas.ts when flag is absent', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir], {
+    const result = runCli([VALUE_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -89,7 +75,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── presence with flag ────────────────────────────────────────────────────
 
   it('emits api-value-schemas.ts when --emit-value-schemas flag is present (default mode request)', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -98,7 +84,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('emits api-value-schemas.ts when --emit-value-schemas request is passed', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'request'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'request'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -107,7 +93,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('emits api-value-schemas.ts when --emit-value-schemas all is passed', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -118,7 +104,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── schemaDefs pruning ────────────────────────────────────────────────────
 
   it('prunes Unreferenced from schemaDefs and includes transitive Tag', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -143,7 +129,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('includes WidgetOutput in schemaDefs when mode is all (response schema refs are followed)', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -157,7 +143,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('schemaDefs keys are sorted alphabetically', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -173,7 +159,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── nullable conversion ───────────────────────────────────────────────────
 
   it('converts nullable: true to type array ["string", "null"], removes nullable key', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -200,7 +186,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── stripped keys ─────────────────────────────────────────────────────────
 
   it('strips xml, example, and other OpenAPI-only keys from emitted schemas', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -219,7 +205,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── boolean exclusiveMinimum conversion ──────────────────────────────────
 
   it('converts boolean exclusiveMinimum to numeric form', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -245,7 +231,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── $ref rewriting ────────────────────────────────────────────────────────
 
   it('rewrites all $refs to #/$defs/ form (no #/components/schemas/ refs)', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -260,7 +246,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── request vs all mode for responseSchemas ──────────────────────────────
 
   it('request mode: responseSchemas is an empty object', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'request'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'request'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -273,7 +259,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('all mode: responseSchemas contains first 2xx schema for operations with responses', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -293,7 +279,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
 
   it('both consts (requestSchemas and responseSchemas) are always exported regardless of mode', () => {
     for (const mode of ['request', 'all'] as const) {
-      const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', mode], {
+      const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', mode], {
         encoding: 'utf8',
         timeout: 30_000,
       })
@@ -311,7 +297,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── requestSchemas content ────────────────────────────────────────────────
 
   it('requestSchemas has createWidget entry (createWidget has requestBody) but not getWidget (no requestBody)', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -330,7 +316,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── generated file structure ──────────────────────────────────────────────
 
   it('generated file has correct header comment and imports', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -340,13 +326,13 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
 
     expect(content).toContain('// Auto-generated from OpenAPI specification - do not edit manually')
     expect(content).toContain("import type { operations } from './openapi-types'")
-    expect(content).toContain("import type { ValueSchema, SchemaDefs } from '@qualisero/openapi-endpoint'")
+    expect(content).toContain("import type { ValueSchema, SchemaDefs } from '@qualisero/sleeptight'")
   })
 
   // ─── AJV 8 round-trip ─────────────────────────────────────────────────────
 
   it('AJV 8 strict round-trip: compiles, validates conforming payload, rejects violating one', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -382,7 +368,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── OpenAPI 3.1 inline request body with entry-local $defs ─────────────
 
   it('emits an entry-local $defs request body (3.1) that resolves against shared defs under AJV', () => {
-    const result = spawnSync('node', [CLI, VALUE_31_SPEC, outDir, '--emit-value-schemas'], {
+    const result = runCli([VALUE_31_SPEC, outDir, '--emit-value-schemas'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -413,7 +399,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── $ref deref + JSON media-type widening ───────────────────────────
 
   it('derefs $ref-valued requestBody one level and widens JSON media types (exact application/json wins)', () => {
-    const result = spawnSync('node', [CLI, SKIP_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([SKIP_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -447,7 +433,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── skipped operations warn instead of silently emitting nothing ───────
 
   it('warns for operations with no JSON media type at all, exits 0, ops absent from maps', () => {
-    const result = spawnSync('node', [CLI, SKIP_SPEC, outDir, '--emit-value-schemas', 'all'], {
+    const result = runCli([SKIP_SPEC, outDir, '--emit-value-schemas', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -468,7 +454,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   // ─── option parsing ────────────────────────────────────────────────
 
   it('rejects an invalid --emit-value-schemas mode with exit 1', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', 'al'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', 'al'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -478,14 +464,10 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('honors both flags in --use-strict-response --emit-value-schemas all (no greedy token consumption)', () => {
-    const result = spawnSync(
-      'node',
-      [CLI, VALUE_SPEC, outDir, '--use-strict-response', '--emit-value-schemas', 'all'],
-      {
-        encoding: 'utf8',
-        timeout: 30_000,
-      },
-    )
+    const result = runCli([VALUE_SPEC, outDir, '--use-strict-response', '--emit-value-schemas', 'all'], {
+      encoding: 'utf8',
+      timeout: 30_000,
+    })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('ApiResponseStrict')
     expect(fs.existsSync(path.join(outDir, 'api-value-schemas.ts'))).toBe(true)
@@ -496,7 +478,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   })
 
   it('rejects unknown options (e.g. --emit-value-schema typo) with exit 1', () => {
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schema', 'all'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schema', 'all'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -509,7 +491,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
   it('excludePrefix filtering carries through to value schemas (excluded ops not in requestSchemas)', () => {
     // The value-schemas fixture has no _deprecated- prefixed ops, so excluding '_deprecated'
     // (the default) leaves both ops intact. Exclude 'create' to force createWidget out.
-    const result = spawnSync('node', [CLI, VALUE_SPEC, outDir, '--emit-value-schemas', '--exclude-prefix', 'create'], {
+    const result = runCli([VALUE_SPEC, outDir, '--emit-value-schemas', '--exclude-prefix', 'create'], {
       encoding: 'utf8',
       timeout: 30_000,
     })

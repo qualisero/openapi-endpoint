@@ -12,7 +12,7 @@
  *  5. multipart/form-data fallback is preserved
  */
 
-import type { ApiRequest, ApiResponse } from '@qualisero/openapi-endpoint'
+import type { ApiRequest, ApiResponse } from '@qualisero/sleeptight'
 
 /** Mutual-identity equality check (catches the `never` / `unknown` cases). */
 type Eq<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
