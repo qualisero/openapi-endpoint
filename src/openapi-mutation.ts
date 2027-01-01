@@ -124,10 +124,26 @@ export function useEndpointMutation<
 
   const {
     resolvedPath,
-    queryKey,
     queryParams: resolvedQueryParams,
     pathParams: allPathParams,
   } = useResolvedOperation(config.path, resolvedPathParamsInput, queryParams, extraPathParams)
+
+  // Resolve path and key per call, from the call's own pathParams: overlapping
+  // calls must not read each other's params through the shared `extraPathParams`.
+  const resolveCall = (vars: unknown) => {
+    const callPathParams = {
+      ...(toValue(resolvedPathParamsInput) || {}),
+      ...((vars as { pathParams?: Record<string, string | undefined> } | undefined)?.pathParams || {}),
+    }
+    const callPath = resolvePath(config.path, callPathParams)
+    const baseKey = generateQueryKey(callPath)
+    const hasQueryParams = Object.keys(resolvedQueryParams.value || {}).length > 0
+    return {
+      callPathParams,
+      callPath,
+      callQueryKey: hasQueryParams ? [...baseKey, resolvedQueryParams.value] : baseKey,
+    }
+  }
 
   // Compute the serialization scope. Explicit caller `scope` (passed through
   // useMutationOptions) always takes priority. When `serialize` is set and no
@@ -174,21 +190,22 @@ export function useEndpointMutation<
         const data = (vars as { data?: TRequest } | undefined)?.data
 
         extraPathParams.value = (pathParamsFromMutate || {}) as Record<string, string | undefined>
+        const { callPathParams, callPath, callQueryKey } = resolveCall(vars)
 
-        if (!isPathResolved(resolvedPath.value)) {
+        if (!isPathResolved(callPath)) {
           return Promise.reject(
             new Error(
               `Cannot execute mutation at '${config.path}': path parameters not resolved. ` +
-                `Path: '${resolvedPath.value}', provided params: ${JSON.stringify(allPathParams.value)}`,
+                `Path: '${callPath}', provided params: ${JSON.stringify(callPathParams)}`,
             ),
           )
         }
 
-        await config.queryClient.cancelQueries({ queryKey: queryKey.value, exact: false })
+        await config.queryClient.cancelQueries({ queryKey: callQueryKey, exact: false })
 
         return config.axios({
           method: config.method.toLowerCase(),
-          url: resolvedPath.value,
+          url: callPath,
           ...(data !== undefined && { data }),
           ...axiosOptions,
           ...axiosOptionsFromMutate,
@@ -211,6 +228,7 @@ export function useEndpointMutation<
           invalidateOperations: invalidateOperationsMutate,
           refetchEndpoints: refetchEndpointsMutate,
         } = (vars || {}) as MutationVars<TPathParams, TRequest, TQueryParams>
+        const { callPathParams, callQueryKey } = resolveCall(vars)
 
         // Update cache for PUT/PATCH.
         // An empty response body (e.g. 204 No Content) surfaces from axios as
@@ -230,8 +248,8 @@ export function useEndpointMutation<
           // Cancel and write in the same synchronous turn: Query.cancel() reverts
           // and aborts the in-flight fetch synchronously, so no new GET can start
           // between the two. Awaiting the cancel first would open a microtask gap.
-          const cancelled = config.queryClient.cancelQueries({ queryKey: queryKey.value, exact: true })
-          config.queryClient.setQueryData(queryKey.value, data)
+          const cancelled = config.queryClient.cancelQueries({ queryKey: callQueryKey, exact: true })
+          config.queryClient.setQueryData(callQueryKey, data)
           await cancelled
         }
 
@@ -245,14 +263,14 @@ export function useEndpointMutation<
           //   mutations. List-path invalidation below still runs in both cases.
           if (config.method !== HttpMethod.DELETE && !cacheUpdated) {
             await config.queryClient.invalidateQueries({
-              queryKey: queryKey.value,
+              queryKey: callQueryKey,
               exact: config.method !== HttpMethod.POST,
             })
           }
 
           // Invalidate associated list path
           if (config.listPath) {
-            const listResolvedPath = resolvePath(config.listPath, resolvedPathParamsInput)
+            const listResolvedPath = resolvePath(config.listPath, callPathParams)
             if (isPathResolved(listResolvedPath)) {
               const listQueryKey = generateQueryKey(listResolvedPath)
               await config.queryClient.invalidateQueries({
@@ -299,10 +317,7 @@ export function useEndpointMutation<
               console.warn(`Cannot invalidate operation '${opId}': not found in operations registry`)
               return Promise.resolve()
             }
-            const opPath = resolvePath(opInfo.path, {
-              ...(allPathParams.value as Record<string, string | undefined>),
-              ...opParams,
-            })
+            const opPath = resolvePath(opInfo.path, { ...callPathParams, ...opParams })
             if (isPathResolved(opPath)) {
               const opQueryKey = generateQueryKey(opPath)
               return config.queryClient.invalidateQueries({ queryKey: opQueryKey, exact: true })
