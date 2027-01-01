@@ -70,8 +70,8 @@ type ResolvedCall = {
   callQueryKey: unknown[]
 }
 
-// Hook params can change mid-request, so onSuccess reuses the sent call; module-scope because React
-// builds new handlers each render, so onSuccess may come from another instance than mutationFn.
+// Hook params can change mid-request, so onSuccess reuses the sent call; module-scope because an
+// adapter may build new handlers on every render, so onSuccess may come from another instance than mutationFn.
 const calls = new WeakMap<object, ResolvedCall>()
 
 /**

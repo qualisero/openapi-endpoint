@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.1] - 2027-01-01
+
+### Changed
+
+- Core JSDoc no longer names a framework. No behaviour change.
+
 ## [0.31.0] - 2027-01-01
 
 **This release is breaking.** The package is renamed from `@qualisero/openapi-endpoint` to `@qualisero/sleeptight`, and the Vue composables moved to the `@qualisero/sleeptight/vue` entry.

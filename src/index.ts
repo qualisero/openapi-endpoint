@@ -68,7 +68,7 @@ export type {
    *
    * **Direction: response shape → mutable store shape.**
    * Keeps all properties; only removes the `readonly` modifier so response
-   * types can be stored in Vue `ref`/`reactive` or Pinia state without
+   * types can be stored in reactive or store state without
    * TypeScript mutation errors.
    *
    * @see {@link Writable}    — excludes `readOnly` keys for request types

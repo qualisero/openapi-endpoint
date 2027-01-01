@@ -1,4 +1,4 @@
-# Test Suite for OpenAPI Endpoint Library
+# Test Suite for Sleeptight
 
 This directory contains comprehensive unit tests for the `@qualisero/sleeptight` library.
 
