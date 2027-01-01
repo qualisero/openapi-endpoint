@@ -1,6 +1,6 @@
 # sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.3)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.33.0)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
@@ -29,7 +29,7 @@ npm install @qualisero/sleeptight axios vue @tanstack/vue-query
 npm install @qualisero/sleeptight axios react @tanstack/react-query
 ```
 
-`@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies: install the pair your app uses. `vue` is not a declared peer: it comes with `@tanstack/vue-query`. Minimum versions: `axios` 1.12, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
+`@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies: install the pair your app uses. `vue` is not a declared peer: it comes with `@tanstack/vue-query`. Minimum versions: `axios` 1.22, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
 
 The package is ES module only. It requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 

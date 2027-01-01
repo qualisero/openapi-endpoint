@@ -106,6 +106,8 @@ await createPet.mutateAsync({
 
 The mutation object provides two methods for executing the mutation:
 
+`data` follows the spec: it is required when the operation's request body is marked `required`, optional when it is not, and rejected when the operation has no body. Both functions can be called without arguments only when `data` is not required.
+
 ### `mutate`
 
 Executes mutation imperatively (fire and forget):

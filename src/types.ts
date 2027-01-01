@@ -271,6 +271,8 @@ type MutationVarsBase<
  * Variables passed to `mutation.mutate()` or `mutation.mutateAsync()`.
  *
  * When `TRequest` is `never` (operation has no request body), `data` is excluded.
+ * `data` is required unless `TRequest` includes `undefined` (the spec does not
+ * mark the body as required).
  *
  * @template TPathParams  Path parameters type
  * @template TRequest     Request body type (`never` if none)
@@ -282,7 +284,12 @@ export type MutationVars<
   TQueryParams extends Record<string, unknown> = Record<string, never>,
 > = [TRequest] extends [never]
   ? MutationVarsBase<TPathParams, TQueryParams>
-  : MutationVarsBase<TPathParams, TQueryParams> & { data?: TRequest }
+  : undefined extends TRequest
+    ? MutationVarsBase<TPathParams, TQueryParams> & { data?: TRequest }
+    : MutationVarsBase<TPathParams, TQueryParams> & { data: TRequest }
+
+/** `[vars?]`, or `[vars]` when the operation requires a request body. */
+type MutateArgs<TVars> = Partial<TVars> extends TVars ? [vars?: TVars] : [vars: TVars]
 
 /**
  * Mutation options this library adds on top of TanStack Query.
@@ -347,7 +354,7 @@ export type MutateFn<
   TPathParams extends Record<string, unknown>,
   TRequest,
   TQueryParams extends Record<string, unknown> = Record<string, never>,
-> = (vars?: MutationVars<TPathParams, TRequest, TQueryParams>) => void
+> = (...args: MutateArgs<MutationVars<TPathParams, TRequest, TQueryParams>>) => void
 
 /**
  * `mutation.mutateAsync()` function signature.
@@ -357,7 +364,7 @@ export type MutateAsyncFn<
   TPathParams extends Record<string, unknown>,
   TRequest,
   TQueryParams extends Record<string, unknown> = Record<string, never>,
-> = (vars?: MutationVars<TPathParams, TRequest, TQueryParams>) => MutateAsyncReturn<TResponse>
+> = (...args: MutateArgs<MutationVars<TPathParams, TRequest, TQueryParams>>) => MutateAsyncReturn<TResponse>
 
 // ============================================================================
 // Type Extraction Utilities (used by generated api-operations.ts)
@@ -619,19 +626,28 @@ export type Mutable<T> = T extends (infer E)[]
         : { -readonly [K in keyof T]: Mutable<T[K]> }
       : T
 
+type RequestBodyOf<C> = [JsonMediaValue<C>] extends [never]
+  ? C extends { 'multipart/form-data': infer Body }
+    ? Writable<Body> | FormData
+    : never
+  : Writable<JsonMediaValue<C>>
+
 /**
- * Extract the request body type.
+ * Extract the request body type: `never` for an operation without a body, and
+ * a union with `undefined` when the spec does not mark the body as required.
  * @example `ApiRequest<operations, 'createPet'>` → `{ name: string, species?: string }`
  */
 export type ApiRequest<Ops extends AnyOps, Op extends keyof Ops> = Ops[Op] extends {
   requestBody: { content: infer C }
 }
-  ? [JsonMediaValue<C>] extends [never]
-    ? C extends { 'multipart/form-data': infer Body }
-      ? Writable<Body> | FormData
-      : never
-    : Writable<JsonMediaValue<C>>
-  : never
+  ? RequestBodyOf<C>
+  : Ops[Op] extends { requestBody?: infer B }
+    ? [NonNullable<B>] extends [never]
+      ? never
+      : NonNullable<B> extends { content: infer C }
+        ? RequestBodyOf<C> | undefined
+        : never
+    : never
 
 /**
  * Extract path parameters type (all required).

@@ -16,7 +16,7 @@ This guide will help you set up and start using `@qualisero/sleeptight` in your 
 
 - Vue 3.3 or higher
 - TanStack Vue Query 5.90 or higher
-- Axios 1.12 or higher
+- Axios 1.22 or higher
 - An OpenAPI specification (JSON) for your API
 
 ## Installation

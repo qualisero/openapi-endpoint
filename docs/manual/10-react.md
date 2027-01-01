@@ -231,7 +231,7 @@ Attempted to call useQueryClient() from the server but useQueryClient is on the 
 
 - `eslint-plugin-react-hooks` does not treat `api.getPet.useQuery()` as a hook call, so the linter does not flag a conditional call. Follow the rules of hooks yourself.
 - Behaviour under the React Compiler is not verified.
-- The minimum versions are `react` 18 and `@tanstack/react-query` 5.90. The package's tests run on React 19; version 0.32.1 was also checked with React 18.2, `@tanstack/react-query` 5.90.1 and `axios` 1.12.0.
+- The minimum versions are `react` 18 and `@tanstack/react-query` 5.90. The package's tests run on React 19; the package was also checked with React 18.2, `@tanstack/react-query` 5.90.1 and `axios` 1.22.0.
 - A component rerenders on every change of the query result, as with TanStack's `notifyOnChangeProps: 'all'`: the hook returns a plain object, so TanStack cannot track which fields the component reads.
 - The package is ES module only: `require()` of it fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. Vitest, Vite and Next.js need no configuration. Jest does.
 

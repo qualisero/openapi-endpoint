@@ -64,7 +64,7 @@ declare const vueRef: Ref<{ petId: string }>
 
 // =============================================================================
 // Test 4: mutate / mutateAsync variables
-// `data` is optional in the shared MutationVars type, so it is not asserted required.
+// Requiredness of `data` is covered by tests/typing/request-body-required.ts.
 // =============================================================================
 function testMutationBody() {
   const create = api.createPet.useMutation()
@@ -72,8 +72,7 @@ function testMutationBody() {
   create.mutate({ data: { name: 'Fluffy' } })
   const _promise = create.mutateAsync({ data: { name: 'Fluffy' } })
   const _response: Equal<typeof _promise, Promise<AxiosResponse<ApiResponse<'createPet'>>>> = true
-  const _data: Equal<NonNullable<Parameters<typeof create.mutate>[0]>['data'], ApiRequest<'createPet'> | undefined> =
-    true
+  const _data: Equal<Parameters<typeof create.mutate>[0]['data'], ApiRequest<'createPet'>> = true
 
   // @ts-expect-error - name must be a string
   create.mutate({ data: { name: 1 } })
