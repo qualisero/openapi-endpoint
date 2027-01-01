@@ -59,7 +59,7 @@ export function warnSerializeConflict(
 ): void {
   if (isSerializeEnabled(serialize) && explicitScope) {
     console.warn(
-      `[openapi-endpoint] Both 'serialize' and 'scope' are set on mutation '${config.path}'. ` +
+      `[sleeptight] Both 'serialize' and 'scope' are set on mutation '${config.path}'. ` +
         `Explicit 'scope' takes precedence; 'serialize' will be ignored.`,
     )
   }

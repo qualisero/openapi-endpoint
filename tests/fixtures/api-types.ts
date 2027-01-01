@@ -7,7 +7,7 @@ import type {
   ApiRequest as _ApiRequest,
   ApiPathParams as _ApiPathParams,
   ApiQueryParams as _ApiQueryParams,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 import type { operations as OpenApiOperations } from './openapi-types'
 
 /**

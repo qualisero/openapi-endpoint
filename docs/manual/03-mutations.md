@@ -1,6 +1,6 @@
 # Mutations
 
-This guide covers how to use mutations for POST, PUT, PATCH, and DELETE operations with `@qualisero/openapi-endpoint`.
+This guide covers how to use mutations for POST, PUT, PATCH, and DELETE operations with `@qualisero/sleeptight`.
 
 ## What is a Mutation?
 

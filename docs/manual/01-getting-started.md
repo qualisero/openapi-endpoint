@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide will help you set up and start using `@qualisero/openapi-endpoint` in your Vue project.
+This guide will help you set up and start using `@qualisero/sleeptight` in your Vue project.
 
 ## Prerequisites
 
@@ -12,13 +12,13 @@ This guide will help you set up and start using `@qualisero/openapi-endpoint` in
 ## Installation
 
 ```bash
-npm install @qualisero/openapi-endpoint
+npm install @qualisero/sleeptight
 ```
 
 Or with yarn:
 
 ```bash
-yarn add @qualisero/openapi-endpoint
+yarn add @qualisero/sleeptight
 ```
 
 ## Step 1: Generate Types and Operations
@@ -28,13 +28,13 @@ This package includes a CLI tool to generate TypeScript types and operation defi
 ### From a local file
 
 ```bash
-npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated
 ```
 
 ### From a remote URL
 
 ```bash
-npx @qualisero/openapi-endpoint https://api.example.com/openapi.json ./src/api
+npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/api
 ```
 
 This will generate three files:
@@ -75,7 +75,7 @@ Create a typed API client using the generated `createApiClient` factory:
 
 ```typescript
 // api/init.ts
-import { createApiClient } from '@qualisero/openapi-endpoint'
+import { createApiClient } from '@qualisero/sleeptight'
 import { axiosInstance } from './axios'
 
 const api = createApiClient(axiosInstance)
@@ -89,7 +89,7 @@ If you need to customize the TanStack Query client, you can provide your own:
 
 ```typescript
 // api/init.ts
-import { createApiClient } from '@qualisero/openapi-endpoint'
+import { createApiClient } from '@qualisero/sleeptight'
 import { QueryClient } from '@tanstack/vue-query'
 import { axiosInstance } from './axios'
 

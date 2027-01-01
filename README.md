@@ -1,9 +1,9 @@
 # OpenApiEndpoint
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.30.3)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
-[![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.30.3)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/openapi-endpoint/)
+[![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
 
 Type-safe API composables for Vue using TanStack Query. Generate fully-typed API clients from your OpenAPI specification.
 
@@ -11,10 +11,10 @@ Type-safe API composables for Vue using TanStack Query. Generate fully-typed API
 
 ```typescript
 // 1. Generate types from your OpenAPI spec
-npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated
 
 // 2. Initialize the API client
-import { createApiClient } from '@qualisero/openapi-endpoint'
+import { createApiClient } from '@qualisero/sleeptight'
 import axios from 'axios'
 
 const api = createApiClient(axios.create({ baseURL: 'https://api.example.com' }))
@@ -38,7 +38,7 @@ await createPet.mutateAsync({ data: { name: 'Fluffy', species: 'cat' } })
 ## Installation
 
 ```bash
-npm install @qualisero/openapi-endpoint
+npm install @qualisero/sleeptight
 ```
 
 The package requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
@@ -49,18 +49,18 @@ The package requires Node.js 22.12 or later. The code generator runs with TypeSc
 
 ```bash
 # From local file
-npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated
 
 # From remote URL
-npx @qualisero/openapi-endpoint https://api.example.com/openapi.json ./src/generated
+npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/generated
 
 # Also emit JSON Schema value constraints (add 'all' for response schemas too)
-npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated --emit-value-schemas
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated --emit-value-schemas
 ```
 
 ### Config file mode
 
-Create `openapi-codegen.config.json` in your project root to codegen multiple specs in one invocation:
+Create `sleeptight.config.json` in your project root to codegen multiple specs in one invocation:
 
 ```json
 {
@@ -81,7 +81,7 @@ Create `openapi-codegen.config.json` in your project root to codegen multiple sp
 }
 ```
 
-Run `openapi-codegen` with no arguments to discover and use the config automatically. Passing positional arguments bypasses the config entirely: one-off runs use CLI flags only.
+Run `npx @qualisero/sleeptight` with no arguments to discover and use the config automatically. Passing positional arguments bypasses the config entirely: one-off runs use CLI flags only.
 
 ### Common CLI flags
 
@@ -112,7 +112,7 @@ With `--emit-value-schemas [request|all]` (default: off):
 ### Initialization
 
 ```typescript
-import { createApiClient } from '@qualisero/openapi-endpoint'
+import { createApiClient } from '@qualisero/sleeptight'
 import axios from 'axios'
 
 const api = createApiClient(axiosInstance, queryClient?)
@@ -261,7 +261,7 @@ Limits:
 `createApiErrorCaches` builds the `queryCache` and `mutationCache` for your `QueryClient` with a single `onError` callback that observes every failure from hooks created by this library. It fires **once per logical failure, after retries**, and **never swallows the rejection** — the right place for a global error banner:
 
 ```typescript
-import { createApiClient, createApiErrorCaches } from '@qualisero/openapi-endpoint'
+import { createApiClient, createApiErrorCaches } from '@qualisero/sleeptight'
 import { QueryClient } from '@tanstack/vue-query'
 import axios from 'axios'
 
@@ -455,7 +455,7 @@ type PetResponseStrict = ApiResponseStrict<OpType.getPet>
 Three utilities are exported for working with response/request direction transformations:
 
 ```typescript
-import type { RequireAll, Writable, Mutable } from '@qualisero/openapi-endpoint'
+import type { RequireAll, Writable, Mutable } from '@qualisero/sleeptight'
 
 // RequireAll<T> — deep-require all fields (the policy applied by ApiResponse)
 type StrictPet = RequireAll<Pet>
@@ -504,7 +504,7 @@ const { data } = api.listPets.useQuery({
 Pass `--enum-case const` to generate `SCREAMING_SNAKE_CASE` member labels instead of the default PascalCase:
 
 ```bash
-npx openapi-endpoint --input openapi.json --output src/generated --enum-case const
+npx @qualisero/sleeptight openapi.json src/generated --enum-case const
 ```
 
 ```typescript
@@ -523,7 +523,7 @@ Only code-level labels change. The values sent over the wire, the emitted union 
 Pass `--emit-value-schemas` to additionally generate `api-value-schemas.ts`: per-operation request (and, with `all`, response) value constraints as standard JSON Schema data, with shared component schemas in a `schemaDefs` map. Use `resolveSchema` to compose a self-contained schema document for any JSON-Schema tool — validators (AJV 8 with `ajv-formats` registered, or `validateFormats:false`, because `format` keywords are emitted by design), form generators (JSONForms, react-jsonschema-form, vjsf), etc.:
 
 ```bash
-npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated --emit-value-schemas all
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated --emit-value-schemas all
 ```
 
 Install the validator in your app (`ajv` and `ajv-formats` are not transitive dependencies of this package): `npm i ajv ajv-formats`. Register `ajv-formats` because emitted schemas carry `format` keywords (`date-time`, `uuid`, …) and AJV 8 throws on unknown formats in its default strict mode; alternatively pass `new Ajv({ validateFormats: false })` to skip format checking entirely.
@@ -531,7 +531,7 @@ Install the validator in your app (`ajv` and `ajv-formats` are not transitive de
 ```typescript
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
-import { resolveSchema } from '@qualisero/openapi-endpoint'
+import { resolveSchema } from '@qualisero/sleeptight'
 import { requestSchemas, schemaDefs } from './generated/api-value-schemas'
 
 const ajv = addFormats(new Ajv())

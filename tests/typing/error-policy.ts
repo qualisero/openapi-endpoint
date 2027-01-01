@@ -20,7 +20,7 @@ import {
   type ApiErrorPolicy,
   type ApiErrorContext,
   type ApiErrorPolicyOptions,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 
 const api = createApiClient(mockAxios)
 

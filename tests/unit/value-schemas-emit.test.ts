@@ -326,7 +326,7 @@ describe('--emit-value-schemas CLI flag (real subprocess)', { timeout: 30_000 },
 
     expect(content).toContain('// Auto-generated from OpenAPI specification - do not edit manually')
     expect(content).toContain("import type { operations } from './openapi-types'")
-    expect(content).toContain("import type { ValueSchema, SchemaDefs } from '@qualisero/openapi-endpoint'")
+    expect(content).toContain("import type { ValueSchema, SchemaDefs } from '@qualisero/sleeptight'")
   })
 
   // ─── AJV 8 round-trip ─────────────────────────────────────────────────────

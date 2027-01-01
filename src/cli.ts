@@ -53,7 +53,7 @@ const DEFAULT_OPTIONS: ResolvedOptions = {
 }
 
 /**
- * Shape of openapi-codegen.config.json discovered in the working directory.
+ * Shape of sleeptight.config.json discovered in the working directory.
  *
  * @example
  * {
@@ -1116,8 +1116,7 @@ ${responsesNsEntries}
   // Only emit the RequireAll import when the Responses namespace uses it:
   // an unused import fails consumer builds with noUnusedLocals (TS6133), which
   // /* eslint-disable */ does not cover.
-  const requireAllImport =
-    responseSchemas.length > 0 ? "import type { RequireAll } from '@qualisero/openapi-endpoint'\n" : ''
+  const requireAllImport = responseSchemas.length > 0 ? "import type { RequireAll } from '@qualisero/sleeptight'\n" : ''
 
   const header = `/* eslint-disable */
 // Auto-generated from OpenAPI specification
@@ -1670,7 +1669,7 @@ import {
   type ReactiveOr,
   type NoExcessReturn,
   type MaybeRefOrGetter,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 
 import type { QueryClient } from '@tanstack/vue-query'
 
@@ -1778,14 +1777,14 @@ async function generateApiClientFile(
 
 function printUsage(): void {
   console.log(`
-Usage: npx @qualisero/openapi-endpoint <openapi-input> <output-directory> [options]
-       npx @qualisero/openapi-endpoint   (no args: discovers openapi-codegen.config.json in cwd)
+Usage: npx @qualisero/sleeptight <openapi-input> <output-directory> [options]
+       npx @qualisero/sleeptight   (no args: discovers sleeptight.config.json in cwd)
 
 Config-file mode:
-  Create openapi-codegen.config.json in your project root to codegen multiple specs in one
+  Create sleeptight.config.json in your project root to codegen multiple specs in one
   invocation. Running with no arguments discovers and uses the config automatically.
 
-  Example openapi-codegen.config.json:
+  Example sleeptight.config.json:
     {
       "options": { "enumCase": "const", "defaultNonNullable": false },
       "specs": [
@@ -1827,15 +1826,15 @@ Options:
   --help, -h                    Show this help message
 
 Examples:
-  npx @qualisero/openapi-endpoint ./api/openapi.json ./src/generated
-  npx @qualisero/openapi-endpoint https://api.example.com/openapi.json ./src/api
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --exclude-prefix _internal
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --exclude-prefix false
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --use-strict-response true
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --enum-case const
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --emit-value-schemas
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --emit-value-schemas all
-  npx @qualisero/openapi-endpoint ./api.json ./src/gen --framework react
+  npx @qualisero/sleeptight ./api/openapi.json ./src/generated
+  npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/api
+  npx @qualisero/sleeptight ./api.json ./src/gen --exclude-prefix _internal
+  npx @qualisero/sleeptight ./api.json ./src/gen --exclude-prefix false
+  npx @qualisero/sleeptight ./api.json ./src/gen --use-strict-response true
+  npx @qualisero/sleeptight ./api.json ./src/gen --enum-case const
+  npx @qualisero/sleeptight ./api.json ./src/gen --emit-value-schemas
+  npx @qualisero/sleeptight ./api.json ./src/gen --emit-value-schemas all
+  npx @qualisero/sleeptight ./api.json ./src/gen --framework react
 
 This command will generate:
   - openapi-types.ts        (TypeScript types from OpenAPI spec)
@@ -2097,7 +2096,7 @@ export type ApiError<K extends AllOps> = _ApiErrorOf<operations, K>`
   return `// Auto-generated from OpenAPI specification - do not edit manually
 
 import type { operations } from './openapi-types'
-import { HttpMethod } from '@qualisero/openapi-endpoint'
+import { HttpMethod } from '@qualisero/sleeptight'
 import type {
   ApiResponse as _ApiResponse,
   ApiResponseStrict as _ApiResponseStrict,
@@ -2107,7 +2106,7 @@ import type {
   ApiQueryParams as _ApiQueryParams,
   ApiErrorData as _ApiErrorData,
   ApiErrorOf as _ApiErrorOf,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 
 export type { operations }
 
@@ -2230,7 +2229,7 @@ import type {
   ApiRequest as _ApiRequest,
   ApiPathParams as _ApiPathParams,
   ApiQueryParams as _ApiQueryParams,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 import type { operations as OpenApiOperations } from './openapi-types'
 
 /**
@@ -2398,7 +2397,7 @@ function generateApiValueSchemasContent(
   return `// Auto-generated from OpenAPI specification - do not edit manually
 
 import type { operations } from './openapi-types'
-import type { ValueSchema, SchemaDefs } from '@qualisero/openapi-endpoint'
+import type { ValueSchema, SchemaDefs } from '@qualisero/sleeptight'
 
 export const schemaDefs: SchemaDefs = ${schemaDefsJson}
 
@@ -2601,12 +2600,12 @@ function resolveFramework(
   throw new Error(
     `Cannot detect the framework from ${outDir}: ${found.length === 0 ? 'none found' : 'both found'} ` +
       `(@tanstack/vue-query, @tanstack/react-query). Pass --framework vue|react, ` +
-      `or set "framework" in openapi-codegen.config.json.`,
+      `or set "framework" in sleeptight.config.json.`,
   )
 }
 
 /**
- * Load and validate openapi-codegen.config.json from the given path.
+ * Load and validate sleeptight.config.json from the given path.
  * Throws if the file is malformed or missing required fields.
  */
 function loadCodegenConfig(configPath: string): CodegenConfig {
@@ -2721,11 +2720,16 @@ async function main(): Promise<void> {
   }
 
   // ─── Config-file mode ───────────────────────────────────────────────────────
-  // When invoked with no positional args, discover openapi-codegen.config.json
+  // When invoked with no positional args, discover sleeptight.config.json
   // in the working directory and run codegen for every spec entry.
   if (args.length === 0) {
-    const configPath = path.join(process.cwd(), 'openapi-codegen.config.json')
+    const configPath = path.join(process.cwd(), 'sleeptight.config.json')
     if (!fs.existsSync(configPath)) {
+      // The config file was named after the old package name: without this an upgraded project would print help and generate nothing.
+      if (fs.existsSync(path.join(process.cwd(), 'openapi-codegen.config.json'))) {
+        console.error('❌ Error: Rename openapi-codegen.config.json to sleeptight.config.json')
+        process.exit(1)
+      }
       printUsage()
       process.exit(0)
     }

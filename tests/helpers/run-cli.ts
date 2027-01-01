@@ -25,7 +25,7 @@ export function runCli(args: string[], { detect, ...opts }: SpawnSyncOptions & {
       platform: 'node',
       outfile: CLI,
       // prettier's CJS wrapper calls createRequire(import.meta.url), which is undefined in a CJS bundle.
-      define: { 'import.meta.url': JSON.stringify('file:///tmp/openapi-codegen-bundle.js') },
+      define: { 'import.meta.url': JSON.stringify('file:///tmp/sleeptight-bundle.js') },
     })
   }
   const addFramework = !detect && args.length >= 2 && !args.includes('--framework')

@@ -1,7 +1,7 @@
 // Auto-generated from OpenAPI specification - do not edit manually
 
 import type { operations } from './openapi-types'
-import { HttpMethod } from '@qualisero/openapi-endpoint'
+import { HttpMethod } from '@qualisero/sleeptight'
 import type {
   ApiResponse as _ApiResponse,
   ApiResponseStrict as _ApiResponseStrict,
@@ -11,7 +11,7 @@ import type {
   ApiQueryParams as _ApiQueryParams,
   ApiErrorData as _ApiErrorData,
   ApiErrorOf as _ApiErrorOf,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 
 export type { operations }
 

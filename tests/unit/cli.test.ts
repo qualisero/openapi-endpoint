@@ -996,7 +996,7 @@ export type OperationId = keyof OpenApiOperations
   type Ref,
   type ComputedRef,
   type MaybeRefOrGetter,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 `
 
     const helpers = `/**

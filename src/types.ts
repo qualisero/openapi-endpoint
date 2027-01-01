@@ -597,7 +597,7 @@ export type Writable<T> = T extends (infer E)[]
  *
  * @example
  * ```ts
- * import type { Mutable, RequireAll } from '@qualisero/openapi-endpoint'
+ * import type { Mutable, RequireAll } from '@qualisero/sleeptight'
  * import type { components } from './openapi-types'
  *
  * // Pinia store state — fully mutable, all fields present:

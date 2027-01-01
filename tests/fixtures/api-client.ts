@@ -18,7 +18,7 @@ import {
   type ReactiveOr,
   type NoExcessReturn,
   type MaybeRefOrGetter,
-} from '@qualisero/openapi-endpoint'
+} from '@qualisero/sleeptight'
 
 import type { QueryClient } from '@tanstack/vue-query'
 

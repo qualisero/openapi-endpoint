@@ -637,7 +637,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
           // Resolve the package to the TypeScript sources so the check works
           // on a clean checkout (CI runs tests without a prior build) and
           // validates against current src/, not a possibly stale dist/.
-          '@qualisero/openapi-endpoint': ['./src/index'],
+          '@qualisero/sleeptight': ['./src/index'],
           // External deps: listed explicitly because TypeScript resolves
           // node_modules by walking up from the source file directory
           // (/tmp/...), not from the tsconfig directory (project root).
@@ -698,6 +698,8 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
     ]
     for (const file of generatedFiles) {
       const generated = fs.readFileSync(path.join(outDir, file), 'utf8')
+      // The package was renamed: no generated file may name the old package.
+      expect(generated).not.toContain('openapi-endpoint')
       const fixture = fs.readFileSync(path.join(fixturesDir, file), 'utf8')
       expect(generated, `fixture ${file} diverges from CLI output — re-run CLI and copy`).toBe(fixture)
     }
@@ -834,9 +836,9 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
 })
 
 // ───────────────────────────────────────────────────────────────────────────
-// Config-file mode tests (1e): openapi-codegen.config.json discovered in cwd
+// Config-file mode tests (1e): sleeptight.config.json discovered in cwd
 // ───────────────────────────────────────────────────────────────────────────
-describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000 }, () => {
+describe('CLI config-file mode (sleeptight.config.json)', { timeout: 60_000 }, () => {
   // Two fixture specs to test multi-spec config.
   const TOY_SPEC = path.join(process.cwd(), 'tests/fixtures/toy-openapi.json')
   const WIDGET_SPEC = path.join(process.cwd(), 'tests/fixtures/value-schemas-openapi.json')
@@ -844,7 +846,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
   const configDir = path.join(os.tmpdir(), 'openapi-config-test-cwd')
   const outDir1 = path.join(configDir, 'out-toy')
   const outDir2 = path.join(configDir, 'out-widget')
-  const configPath = path.join(configDir, 'openapi-codegen.config.json')
+  const configPath = path.join(configDir, 'sleeptight.config.json')
 
   beforeEach(() => {
     if (fs.existsSync(configDir)) {
@@ -888,6 +890,19 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     expect(result.status).toBe(0)
     const combined = (result.stdout ?? '') + (result.stderr ?? '')
     expect(combined).toMatch(/Usage:/)
+  })
+
+  it('no args with only the old config file name fails and asks for the rename', () => {
+    fs.writeFileSync(
+      path.join(configDir, 'openapi-codegen.config.json'),
+      JSON.stringify({ options: { framework: 'vue' }, specs: [{ input: TOY_SPEC, output: outDir1 }] }),
+    )
+    const result = runCli([], { cwd: configDir })
+    expect(result.status).not.toBe(0)
+    expect((result.stdout ?? '') + (result.stderr ?? '')).toContain(
+      'Rename openapi-codegen.config.json to sleeptight.config.json',
+    )
+    expect(fs.existsSync(outDir1)).toBe(false)
   })
 
   it('config-file run over 2 fixture specs produces both outputs', () => {
@@ -989,7 +1004,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     }
     const lintConfigDir = path.join(os.tmpdir(), `openapi-lint-cwd-${Date.now()}`)
     fs.mkdirSync(lintConfigDir, { recursive: true })
-    const lintConfigPath = path.join(lintConfigDir, 'openapi-codegen.config.json')
+    const lintConfigPath = path.join(lintConfigDir, 'sleeptight.config.json')
     fs.writeFileSync(lintConfigPath, JSON.stringify(config, null, 2))
 
     try {
@@ -1049,7 +1064,7 @@ describe('CLI --framework (real subprocess)', { timeout: 60_000 }, () => {
 
   function writeConfig(config: object): string {
     const dir = project()
-    fs.writeFileSync(path.join(dir, 'openapi-codegen.config.json'), JSON.stringify(config))
+    fs.writeFileSync(path.join(dir, 'sleeptight.config.json'), JSON.stringify(config))
     return dir
   }
 
@@ -1116,7 +1131,7 @@ describe('CLI --framework (real subprocess)', { timeout: 60_000 }, () => {
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(message)
     expect(result.stderr).toContain('--framework vue|react')
-    expect(result.stderr).toContain('"framework" in openapi-codegen.config.json')
+    expect(result.stderr).toContain('"framework" in sleeptight.config.json')
     expect(fs.existsSync(outDir)).toBe(false)
   })
 

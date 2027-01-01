@@ -76,7 +76,7 @@ describe('api-schemas.ts — Responses namespace', { timeout: 60_000 }, () => {
   })
 
   it('imports RequireAll from the package', () => {
-    expect(schemasContent).toContain("import type { RequireAll } from '@qualisero/openapi-endpoint'")
+    expect(schemasContent).toContain("import type { RequireAll } from '@qualisero/sleeptight'")
   })
 
   it('wraps each Responses member in RequireAll', () => {

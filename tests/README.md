@@ -1,6 +1,6 @@
 # Test Suite for OpenAPI Endpoint Library
 
-This directory contains comprehensive unit tests for the `@qualisero/openapi-endpoint` library.
+This directory contains comprehensive unit tests for the `@qualisero/sleeptight` library.
 
 ## Test Architecture
 

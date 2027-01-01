@@ -1,11 +1,11 @@
 {
-  "name": "@qualisero/openapi-endpoint",
+  "name": "@qualisero/sleeptight",
   "version": "0.30.3",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qualisero/openapi-endpoint.git"
+    "url": "git+https://github.com/qualisero/sleeptight.git"
   },
-  "description": "Type-safe OpenAPI integration for Vue Query",
+  "description": "Type-safe OpenAPI REST client for Vue and React, built on TanStack Query and axios",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "type": "module",
@@ -20,7 +20,7 @@
     "bin"
   ],
   "bin": {
-    "openapi-codegen": "bin/openapi-codegen.js"
+    "sleeptight": "bin/sleeptight.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/fix-esm-imports.js",
@@ -42,12 +42,16 @@
     "prepublishOnly": "npm run build && npm run check"
   },
   "keywords": [
-    "vue",
     "openapi",
     "rest",
     "api",
+    "vue",
+    "react",
     "vue-query",
+    "react-query",
     "tanstack-query",
+    "axios",
+    "codegen",
     "typescript"
   ],
   "publishConfig": {
