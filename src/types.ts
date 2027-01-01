@@ -590,7 +590,7 @@ export type Writable<T> = T extends (infer E)[]
  * **Direction semantics — response shape → mutable store shape.**
  * openapi-typesafe emits `readonly` on every property derived from a spec
  * `readOnly: true` marker. `Mutable<T>` removes those modifiers so response
- * types can be stored in reactive state (Vue `ref`/`reactive`, Pinia stores)
+ * types can be stored in reactive or store state
  * without TypeScript complaining about mutation.
  *
  * Unlike {@link Writable}, `Mutable` keeps all properties — it only removes

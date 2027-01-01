@@ -5,6 +5,8 @@
 
 import { QueryClient } from '@tanstack/react-query'
 import type { AxiosResponse } from 'axios'
+import type { Ref } from 'vue'
+import { useEndpointMutation, type EndpointConfig } from '@qualisero/sleeptight/react'
 import { createApiClient, type ApiClient } from '../../fixtures/react/api-client'
 import type { ApiRequest, ApiResponse } from '../../fixtures/react/api-operations'
 import type { ApiClient as VueApiClient } from '../../fixtures/api-client'
@@ -54,7 +56,11 @@ function testRejectedPathParams() {
   const paramsRef: { value: { petId: string } } = { value: { petId } }
   // @ts-expect-error - refs are not accepted, pass the plain value
   api.getPet.useQuery(paramsRef)
+
+  // @ts-expect-error - a Vue Ref is not accepted either
+  api.getPet.useQuery(vueRef)
 }
+declare const vueRef: Ref<{ petId: string }>
 
 // =============================================================================
 // Test 4: mutate / mutateAsync variables
@@ -105,7 +111,14 @@ function testMutationQueryParams() {
   create.mutate({ data: { name: 'Fluffy' }, queryParams: { unknown: 1 } })
   // @ts-expect-error - unknown query param
   create.mutateAsync({ data: { name: 'Fluffy' }, queryParams: { unknown: 1 } })
+
+  // No fixture mutation declares query params, so the accepted case uses the primitive.
+  const typed = useEndpointMutation<Pet, Record<string, never>, never, { dryRun?: boolean }>(mutationConfig)
+  typed.mutate({ queryParams: { dryRun: true } })
+  // @ts-expect-error - wrong query param type
+  typed.mutate({ queryParams: { dryRun: 'yes' } })
 }
+declare const mutationConfig: EndpointConfig
 
 // =============================================================================
 // Test 5: createApiClient accepts a react-query QueryClient, or none
