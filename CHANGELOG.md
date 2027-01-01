@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.0] - 2027-01-01
+
 ### Changed
 
 - The minimum `axios` version is 1.22 (was 1.12): earlier 1.x versions are affected by [GHSA-26pv-57r2-4g6r](https://github.com/advisories/GHSA-26pv-57r2-4g6r).
