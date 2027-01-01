@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.4] - 2027-01-01
+
+### Deprecated
+
+- This package is renamed to `@qualisero/sleeptight`. This version only adds the notice to the README; the code is that of 0.30.3. See the [migration steps](https://github.com/qualisero/sleeptight#migration-from-openapi-endpoint).
+
 ## [0.30.3] - 2027-01-01
 
 ### Changed

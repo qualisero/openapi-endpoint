@@ -1,6 +1,10 @@
 # OpenApiEndpoint
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.30.3)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
+> **This package has been renamed to [`@qualisero/sleeptight`](https://www.npmjs.com/package/@qualisero/sleeptight).**
+> `0.30.4` is the last version published as `@qualisero/openapi-endpoint`: it only adds this notice. New features, React support included, and all fixes are released as `@qualisero/sleeptight`.
+> To move a Vue app, follow the [migration steps](https://github.com/qualisero/sleeptight#migration-from-openapi-endpoint).
+
+[![npm version](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint.svg?v=0.30.4)](https://badge.fury.io/js/@qualisero%2Fopenapi-endpoint)
 [![CI](https://github.com/qualisero/openapi-endpoint/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/openapi-endpoint/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/openapi-endpoint/)
