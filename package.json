@@ -1,6 +1,6 @@
 {
   "name": "@qualisero/sleeptight",
-  "version": "0.30.3",
+  "version": "0.31.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/qualisero/sleeptight.git"
@@ -38,6 +38,7 @@
     "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
+    "test:next": "node scripts/test-next.js",
     "check": "npm run types && npm run types:test && npm run lint && npm run format:check",
     "fix": "npm run lint:fix && npm run format",
     "types": "tsc --noEmit",

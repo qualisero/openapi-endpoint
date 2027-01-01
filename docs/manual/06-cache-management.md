@@ -91,7 +91,7 @@ Set defaults for all queries:
 
 ```typescript
 import { QueryClient } from '@tanstack/vue-query'
-import { createApiClient } from '@qualisero/sleeptight'
+import { createApiClient } from './generated/api-client'
 
 const customQueryClient = new QueryClient({
   defaultOptions: {

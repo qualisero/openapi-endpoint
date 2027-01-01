@@ -19,7 +19,7 @@ Pass `createApiErrorCaches` the `onError` callback, then supply the returned cac
 
 ```typescript
 import { QueryClient } from '@tanstack/vue-query'
-import { createApiErrorCaches } from '@qualisero/sleeptight'
+import { createApiErrorCaches } from '@qualisero/sleeptight/vue'
 import { isAxiosError } from 'axios'
 
 const { queryCache, mutationCache } = createApiErrorCaches({

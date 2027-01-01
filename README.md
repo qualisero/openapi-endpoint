@@ -1,20 +1,46 @@
-# OpenApiEndpoint
+# sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.30.3)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.31.0)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
 
-Type-safe API composables for Vue using TanStack Query. Generate fully-typed API clients from your OpenAPI specification.
+Type-safe API composables for Vue and hooks for React, built on TanStack Query and axios. Generate a fully-typed API client from your OpenAPI specification.
+
+The package has three entries:
+
+| Entry                         | Contents                                                            |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `@qualisero/sleeptight`       | Framework-free core: types, `HttpMethod`, `buildUrl`, value schemas |
+| `@qualisero/sleeptight/vue`   | Vue adapter, plus everything in the core                            |
+| `@qualisero/sleeptight/react` | React adapter, plus everything in the core                          |
+
+## Installation
+
+```bash
+# Vue
+npm install @qualisero/sleeptight axios vue @tanstack/vue-query
+
+# React
+npm install @qualisero/sleeptight axios react @tanstack/react-query
+```
+
+The framework packages are optional peer dependencies: install the pair your app uses. Minimum versions: `axios` 1.12, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
+
+The package is ES module only. It requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 
 ## Quick Start
 
-```typescript
-// 1. Generate types from your OpenAPI spec
-npx @qualisero/sleeptight ./api/openapi.json ./src/generated
+### Vue
 
+```bash
+# 1. Generate the client from your OpenAPI spec
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated
+```
+
+```typescript
 // 2. Initialize the API client
-import { createApiClient } from '@qualisero/sleeptight'
+import { createApiClient } from './generated/api-client'
 import axios from 'axios'
 
 const api = createApiClient(axios.create({ baseURL: 'https://api.example.com' }))
@@ -24,24 +50,51 @@ const { data: pets, isLoading } = api.listPets.useQuery()
 const { data: pet } = api.getPet.useQuery({ petId: '123' })
 
 const createPet = api.createPet.useMutation()
-await createPet.mutateAsync({ data: { name: 'Fluffy', species: 'cat' } })
+await createPet.mutateAsync({ data: { name: 'Fluffy' } })
 ```
+
+### React
+
+```bash
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated --framework react
+```
+
+```tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import axios from 'axios'
+
+import { createApiClient } from './generated/api-client'
+
+const queryClient = new QueryClient()
+// No client passed: the hooks use the one from QueryClientProvider.
+const api = createApiClient(axios.create({ baseURL: 'https://api.example.com' }))
+
+function Pet({ petId }: { petId: string }) {
+  const pet = api.getPet.useQuery({ petId })
+  const updatePet = api.updatePet.useMutation({ petId })
+
+  if (!pet.isSuccess) return <p>Loading...</p>
+  return <button onClick={() => updatePet.mutate({ data: { name: 'Rex' } })}>{pet.data.name}</button>
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Pet petId="123" />
+    </QueryClientProvider>
+  )
+}
+```
+
+The [React guide](docs/manual/10-react.md) covers the differences from Vue and Next.js. The examples in the rest of this README are Vue unless stated otherwise.
 
 ## Features
 
-- **Fully typed** - Operations, parameters, and responses type-checked against your OpenAPI spec
-- **Reactive parameters** - Query params automatically refetch when values change
-- **Automatic cache management** - Mutations invalidate and update related queries
-- **Vue 3 + TanStack Query** - Built on proven reactive patterns
-- **File uploads** - Support for multipart/form-data endpoints
-
-## Installation
-
-```bash
-npm install @qualisero/sleeptight
-```
-
-The package requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
+- **Fully typed**: operations, parameters and responses are type-checked against your OpenAPI spec
+- **Reactive parameters**: queries refetch when parameter values change
+- **Automatic cache management**: mutations invalidate and update related queries
+- **Vue 3 and React**: both adapters share the request and cache logic
+- **File uploads**: multipart/form-data endpoints are supported
 
 ## Code Generation
 
@@ -54,9 +107,16 @@ npx @qualisero/sleeptight ./api/openapi.json ./src/generated
 # From remote URL
 npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/generated
 
+# Choose the framework explicitly
+npx @qualisero/sleeptight ./api/openapi.json ./src/generated --framework react
+
 # Also emit JSON Schema value constraints (add 'all' for response schemas too)
 npx @qualisero/sleeptight ./api/openapi.json ./src/generated --emit-value-schemas
 ```
+
+### Framework selection
+
+The generated `api-client.ts` imports from `@qualisero/sleeptight/vue` or `@qualisero/sleeptight/react`. Pass `--framework vue|react` to choose. Without it, the CLI picks the framework whose TanStack adapter (`@tanstack/vue-query` or `@tanstack/react-query`) resolves from the output directory. If neither or both resolve (for example in a hoisted monorepo with Vue and React apps), it exits with an error and writes nothing.
 
 ### Config file mode
 
@@ -75,7 +135,8 @@ Create `sleeptight.config.json` in your project root to codegen multiple specs i
     },
     {
       "input": "../specs/api-v2.json",
-      "output": "src/generated/api-v2"
+      "output": "src/generated/api-v2",
+      "framework": "react"
     }
   ]
 }
@@ -83,8 +144,11 @@ Create `sleeptight.config.json` in your project root to codegen multiple specs i
 
 Run `npx @qualisero/sleeptight` with no arguments to discover and use the config automatically. Passing positional arguments bypasses the config entirely: one-off runs use CLI flags only.
 
+The `framework` key (`"vue"` or `"react"`) can be set in `options` for all specs, or per spec, where it overrides `options`. Each spec without it is detected from its own output directory, and all specs are checked before any file is written.
+
 ### Common CLI flags
 
+- `--framework <vue|react>` — Target framework (default: detected from the output directory)
 - `--enum-case <pascal|const>` — Enum label casing (default: `pascal`)
 - `--emit-value-schemas [request|all]` — Emit JSON Schema constraints (default: off)
 - `--default-non-nullable <true|false>` — Forward to openapi-typesafe (default: `true`). Note: `defaultNonNullable: true` is only sound for responses; it makes PATCH request bodies non-optional when they carry `default: null`, which is usually incorrect. The default will flip to `false` in the next major version.
@@ -112,11 +176,12 @@ With `--emit-value-schemas [request|all]` (default: off):
 ### Initialization
 
 ```typescript
-import { createApiClient } from '@qualisero/sleeptight'
-import axios from 'axios'
+import { createApiClient } from './generated/api-client'
 
-const api = createApiClient(axiosInstance, queryClient?)
+const api = createApiClient(axiosInstance, queryClient) // queryClient is optional
 ```
+
+Without a `queryClient`, Vue uses the library's `defaultQueryClient` (exported by `@qualisero/sleeptight/vue`) and React uses the client of the surrounding `QueryClientProvider`.
 
 ### Queries (GET/HEAD/OPTIONS)
 
@@ -235,7 +300,7 @@ const mutation = api.updatePet.useMutation({ petId: '1' }, { scope: { id: 'my-sc
 Every mutation has the constant key `[operationId]`. Generated mutations expose it as `api.someOp.mutationKey`, so separate components can see each other's pending calls via TanStack's `useIsMutating` / `useMutationState`:
 
 ```ts
-import { useIsMutating } from '@tanstack/vue-query'
+import { useIsMutating } from '@tanstack/vue-query' // React: '@tanstack/react-query'
 
 // Any call to this operation, no setup needed
 const anyUpdating = useIsMutating({ mutationKey: api.updatePet.mutationKey })
@@ -252,18 +317,22 @@ Limits:
 
 - A per-resource key that changes resets the hook: `isPending` and `data` clear, while the request itself continues. The default key is constant and never resets.
 - Ids must have the same type on both sides: `1` does not match `'1'`.
-- Without a `queryClient` argument, `useIsMutating` uses the app's injected client. It must be the one passed to `createApiClient`.
+- Without a `queryClient` argument, `useIsMutating` uses the app's injected (Vue) or provided (React) client. See the warning below.
 - `setMutationDefaults` cannot override `mutationFn`, `onSuccess`, `onSettled` or `meta`, because the hook sets them.
 - `api.someOp.mutationKey` appears after regenerating the client. The default key and the `mutationKey` option work without regenerating.
+
+**Warning (Vue): pass your app's `QueryClient` to `createApiClient`.** Without one, the generated hooks use the library's `defaultQueryClient`, even when `VueQueryPlugin` is installed with your own client. The app then has two caches. `useQueryClient()`, `useIsMutating`, devtools, your client's default options and error caches, and calls such as `invalidateQueries` or `clear` on it do not reach the data of the generated hooks. React has no such fallback: without an argument it uses the provider's client.
 
 ### Global error policy
 
 `createApiErrorCaches` builds the `queryCache` and `mutationCache` for your `QueryClient` with a single `onError` callback that observes every failure from hooks created by this library. It fires **once per logical failure, after retries**, and **never swallows the rejection** — the right place for a global error banner:
 
 ```typescript
-import { createApiClient, createApiErrorCaches } from '@qualisero/sleeptight'
-import { QueryClient } from '@tanstack/vue-query'
+import { createApiErrorCaches } from '@qualisero/sleeptight/vue' // React: '@qualisero/sleeptight/react'
+import { QueryClient } from '@tanstack/vue-query' // React: '@tanstack/react-query'
 import axios from 'axios'
+
+import { createApiClient } from './generated/api-client'
 
 const { queryCache, mutationCache } = createApiErrorCaches({
   onError: (error, ctx) => {
@@ -388,6 +457,8 @@ const { data } = api.listPets.useQuery({
 **Note:** The `AxiosRequestConfigExtended` type also supports arbitrary custom properties beyond standard Axios options.
 
 ### Return Types
+
+The shapes below are Vue's. For React see the [React guide](docs/manual/10-react.md).
 
 **Query Return:**
 
@@ -556,6 +627,32 @@ For detailed guides, see [docs/manual/](docs/manual/):
 - [Cache Management](docs/manual/06-cache-management.md)
 - [Lazy Queries](docs/manual/07-lazy-queries.md)
 - [Global Error Policy](docs/manual/09-error-policy.md)
+- [React](docs/manual/10-react.md)
+
+## Migration from openapi-endpoint
+
+`@qualisero/openapi-endpoint` is now `@qualisero/sleeptight`. For a Vue app:
+
+1. **Swap the package.** `vue` and `@tanstack/vue-query` are optional peer dependencies now, so list them in your app's own `package.json`:
+
+   ```bash
+   npm uninstall @qualisero/openapi-endpoint
+   npm install @qualisero/sleeptight vue @tanstack/vue-query
+   ```
+
+2. **Replace the import specifier** in hand-written code, project-wide: `@qualisero/openapi-endpoint` becomes `@qualisero/sleeptight/vue`. The Vue entry re-exports the whole core, so every symbol of the old package root is available there.
+3. **Rename the config file**, if you have one: `openapi-codegen.config.json` becomes `sleeptight.config.json`. The content does not change.
+4. **Regenerate** and update the script that runs the code generator:
+
+   ```bash
+   npx @qualisero/sleeptight <spec> <outdir>
+   ```
+
+   Pass `--framework vue` (or set `"framework": "vue"` in the config file) if the framework cannot be detected: neither TanStack adapter resolves from the output directory, or both do.
+
+The existing CLI flags, the generated file names, `createApiClient(axios, queryClient)` and the hook calls do not change.
+
+An npm alias (`"@qualisero/openapi-endpoint": "npm:@qualisero/sleeptight@..."`) does not work: a previously generated `api-client.ts` imports Vue symbols from the package root, which is now framework-free.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a TypeScript library that provides type-safe OpenAPI integration for Vue Query (TanStack Query). The package enables developers to generate TypeScript types and operation definitions from OpenAPI specifications and use them seamlessly with Vue composition API and TanStack Query.
+This is a TypeScript library that provides type-safe OpenAPI integration for TanStack Query in Vue and React. The package enables developers to generate TypeScript types and operation definitions from OpenAPI specifications and use them with Vue or React and TanStack Query. Entries: `.` (framework-free core), `./vue`, `./react`.
 
 ### Key Features
 
@@ -18,13 +18,14 @@ This is a TypeScript library that provides type-safe OpenAPI integration for Vue
 ```
 src/
 ├── cli.ts                 # Command-line tool for code generation
-├── index.ts               # Package entry
+├── index.ts               # Core entry (framework-free)
 ├── types.ts               # Framework-free type definitions
 ├── endpoint-query.ts      # Framework-free query logic (GET requests)
 ├── endpoint-mutation.ts   # Framework-free mutation logic (POST/PUT/PATCH/DELETE)
 ├── error-policy.ts        # Global error policy
 ├── openapi-utils.ts       # Path resolution and query keys
-└── vue/                   # Vue adapter: query.ts, mutation.ts, helpers.ts, types.ts
+├── vue/                   # Vue adapter (./vue): index.ts, query.ts, mutation.ts, helpers.ts, types.ts
+└── react/                 # React adapter (./react): index.ts, query.ts, mutation.ts, helpers.ts, types.ts
 bin/
 └── sleeptight.js          # CLI entry point
 ```
@@ -410,7 +411,7 @@ The package.json includes these important configurations:
 - **Exports field** - Provides both types and import paths
 - **Bin field** - Exposes the CLI tool as `sleeptight`
 - **Files field** - Only dist and bin directories are published
-- **PeerDependencies** - Vue, TanStack Query, and Axios must be provided by consumers
+- **PeerDependencies** - Axios is required; Vue or React and the matching TanStack Query package are optional peers
 
 ### Available Scripts
 

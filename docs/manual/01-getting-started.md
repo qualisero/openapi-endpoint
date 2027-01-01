@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide will help you set up and start using `@qualisero/sleeptight` in your Vue project.
+This guide will help you set up and start using `@qualisero/sleeptight` in your Vue project. For React, see the [React guide](./10-react.md).
 
 ## Prerequisites
 
@@ -12,13 +12,13 @@ This guide will help you set up and start using `@qualisero/sleeptight` in your 
 ## Installation
 
 ```bash
-npm install @qualisero/sleeptight
+npm install @qualisero/sleeptight axios vue @tanstack/vue-query
 ```
 
 Or with yarn:
 
 ```bash
-yarn add @qualisero/sleeptight
+yarn add @qualisero/sleeptight axios vue @tanstack/vue-query
 ```
 
 ## Step 1: Generate Types and Operations
@@ -75,7 +75,7 @@ Create a typed API client using the generated `createApiClient` factory:
 
 ```typescript
 // api/init.ts
-import { createApiClient } from '@qualisero/sleeptight'
+import { createApiClient } from './generated/api-client'
 import { axiosInstance } from './axios'
 
 const api = createApiClient(axiosInstance)
@@ -89,7 +89,7 @@ If you need to customize the TanStack Query client, you can provide your own:
 
 ```typescript
 // api/init.ts
-import { createApiClient } from '@qualisero/sleeptight'
+import { createApiClient } from './generated/api-client'
 import { QueryClient } from '@tanstack/vue-query'
 import { axiosInstance } from './axios'
 
