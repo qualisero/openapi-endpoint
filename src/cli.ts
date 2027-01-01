@@ -1662,11 +1662,11 @@ import type {
   ApiQueryParams,
   ApiErrorData,
   operations,
-} from './api-operations.js'
+} from './api-operations'
 
 import {
 ${enumImports}
-} from './api-operations.js'
+} from './api-operations'
 
 // ============================================================================
 // Operations registry (for invalidateOperations support)

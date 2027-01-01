@@ -26,7 +26,7 @@ import type {
   ApiQueryParams,
   ApiErrorData,
   operations,
-} from './api-operations.js'
+} from './api-operations'
 
 import {
   createPet_enums,
@@ -45,7 +45,7 @@ import {
   updatePet_enums,
   updatePetPetId_enums,
   uploadPetPic_enums,
-} from './api-operations.js'
+} from './api-operations'
 
 // ============================================================================
 // Operations registry (for invalidateOperations support)
