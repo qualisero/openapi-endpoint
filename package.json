@@ -32,6 +32,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/fix-esm-imports.js",
+    "fixtures": "F=tests/fixtures/toy-openapi.json B=/tmp/sleeptight-fixtures-cli.js && esbuild src/cli.ts --bundle --platform=node --outfile=$B --log-level=warning '--define:import.meta.url=\"file:///tmp/sleeptight-bundle.js\"' && node $B $F tests/fixtures --framework vue && node $B $F tests/fixtures/react --framework react",
     "dev": "vitest",
     "test": "vitest",
     "test:run": "vitest run",

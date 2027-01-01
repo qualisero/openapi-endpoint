@@ -72,7 +72,7 @@ function testFetchNoArgs() {
 function testDataType() {
   const query = api.listPets.useLazyQuery()
 
-  const _data: import('@qualisero/sleeptight').ComputedRef<
+  const _data: import('@qualisero/sleeptight/vue').ComputedRef<
     import('../fixtures/api-operations').ApiResponse<'listPets'> | undefined
   > = query.data
 
@@ -157,7 +157,7 @@ function testFetchWithQueryParams() {
 function testLazyQueryReturnType() {
   const query = api.listPets.useLazyQuery()
 
-  const _return: import('@qualisero/sleeptight').LazyQueryReturn<
+  const _return: import('@qualisero/sleeptight/vue').LazyQueryReturn<
     import('../fixtures/api-operations').ApiResponse<'listPets'>,
     Record<string, never>,
     import('../fixtures/api-operations').ApiQueryParams<'listPets'>

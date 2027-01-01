@@ -1,5 +1,4 @@
-import { computed, shallowRef, watch, toValue, type ComputedRef, type ShallowRef } from 'vue'
-import type { MaybeRefOrGetter } from '@vue/reactivity'
+import { computed, shallowRef, watch, toValue, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query'
 import type { AxiosError } from 'axios'
 

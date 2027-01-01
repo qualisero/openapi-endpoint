@@ -20,7 +20,7 @@ import {
   type ApiErrorPolicy,
   type ApiErrorContext,
   type ApiErrorPolicyOptions,
-} from '@qualisero/sleeptight'
+} from '@qualisero/sleeptight/vue'
 
 const api = createApiClient(mockAxios)
 

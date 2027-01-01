@@ -638,6 +638,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
           // on a clean checkout (CI runs tests without a prior build) and
           // validates against current src/, not a possibly stale dist/.
           '@qualisero/sleeptight': ['./src/index'],
+          '@qualisero/sleeptight/vue': ['./src/vue/index'],
           // External deps: listed explicitly because TypeScript resolves
           // node_modules by walking up from the source file directory
           // (/tmp/...), not from the tsconfig directory (project root).
@@ -669,39 +670,43 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
     expect(tscResult.status).toBe(0)
   })
 
-  it('generated files are byte-equal to tests/fixtures/ so hand-patched drift is detected', () => {
-    // Generate from toy-openapi.json with default flags — same invocation that produced the fixtures.
-    const genResult = runCli([TOY_SPEC, outDir], {
-      encoding: 'utf8',
-      timeout: 30_000,
-    })
-    expect(genResult.status).toBe(0)
+  const generatedFiles = [
+    'api-client.ts',
+    'api-enums.ts',
+    'api-operations.ts',
+    'api-schemas.ts',
+    'api-types.ts',
+    'openapi-types.ts',
+  ]
 
-    // Since v0.28.0, the CLI runs prettier programmatically during codegen, so the output
-    // is already formatted. No separate post-step is needed.
-    // Fixtures are covered by `prettier --check .` and are always in project-formatted form;
-    // the CLI now emits project-formatted output directly.
-    const projRoot = process.cwd()
+  function generate(framework: 'vue' | 'react', dir: string): Record<string, string> {
+    const result = runCli([TOY_SPEC, dir, '--framework', framework])
+    expect(result.status, String(result.stderr)).toBe(0)
+    return Object.fromEntries(generatedFiles.map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')]))
+  }
 
-    // All six generated files must be byte-equal to the checked-in fixtures.
-    // None of these files are intentionally divergent: they are all produced from
-    // toy-openapi.json with default flags. If any file differs, the fixture was
-    // hand-patched and must be resynchronised (re-run CLI and copy).
-    const fixturesDir = path.join(projRoot, 'tests/fixtures')
-    const generatedFiles = [
-      'api-client.ts',
-      'api-enums.ts',
-      'api-operations.ts',
-      'api-schemas.ts',
-      'api-types.ts',
-      'openapi-types.ts',
-    ]
+  it('vue and react output differ only in the api-client.ts import specifier, and leak no framework', () => {
+    const vue = generate('vue', path.join(outDir, 'vue'))
+    const react = generate('react', path.join(outDir, 'react'))
+    const client = vue['api-client.ts']
+
+    expect(client.split("sleeptight/vue'")).toHaveLength(2)
+    expect(react).toEqual({ ...vue, 'api-client.ts': client.replace("sleeptight/vue'", "sleeptight/react'") })
+    for (const content of [client, react['api-client.ts']]) {
+      expect(content).not.toMatch(/from 'vue'|from 'react'|@tanstack\//)
+    }
+  })
+
+  it.each([
+    ['vue', 'tests/fixtures'],
+    ['react', 'tests/fixtures/react'],
+  ] as const)('%s output is byte-equal to %s/ so hand-patched drift is detected', (framework, fixturesDir) => {
+    const generated = generate(framework, outDir)
     for (const file of generatedFiles) {
-      const generated = fs.readFileSync(path.join(outDir, file), 'utf8')
       // The package was renamed: no generated file may name the old package.
-      expect(generated).not.toContain('openapi-endpoint')
-      const fixture = fs.readFileSync(path.join(fixturesDir, file), 'utf8')
-      expect(generated, `fixture ${file} diverges from CLI output — re-run CLI and copy`).toBe(fixture)
+      expect(generated[file]).not.toContain('openapi-endpoint')
+      const fixture = fs.readFileSync(path.join(process.cwd(), fixturesDir, file), 'utf8')
+      expect(generated[file], `fixture ${file} diverges from CLI output — run npm run fixtures`).toBe(fixture)
     }
   })
 })

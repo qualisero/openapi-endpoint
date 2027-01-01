@@ -56,6 +56,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check that dist does not reference @tanstack/query-core
+        run: '! grep -r "@tanstack/query-core" dist'
+
       - name: Type check tests
         run: npm run types:test
 

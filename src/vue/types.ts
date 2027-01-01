@@ -8,7 +8,13 @@ import type {
 import type { AxiosError, AxiosResponse } from 'axios'
 import type { ComputedRef, Ref } from 'vue'
 
-import type { EndpointConfig as CoreEndpointConfig, MutationOwnOptions, MutationVars, QueryOwnOptions } from '../types'
+import type {
+  EndpointConfig as CoreEndpointConfig,
+  MutationOwnOptions,
+  MutationVars,
+  NoExcessReturn,
+  QueryOwnOptions,
+} from '../types'
 
 /**
  * A value that can be reactive (ref, computed, getter function) or direct.
@@ -20,6 +26,15 @@ export type ReactiveOr<T> = T | Ref<T> | ComputedRef<T> | (() => T)
  * @internal Used for internal type inference.
  */
 export type ReactiveValue<T> = T | Ref<T> | ComputedRef<T>
+
+/**
+ * Call shape of a generated hook that takes path params: a value, ref or computed,
+ * or a getter (exact via `NoExcessReturn`).
+ */
+export type PathParamsHook<P extends Record<string, unknown>, O, R> = {
+  (pathParams: P | Ref<P> | ComputedRef<P>, options?: O): R
+  <F extends () => P>(pathParams: NoExcessReturn<P, F>, options?: O): R
+}
 
 /**
  * Runtime configuration for a single endpoint. Passed directly to
