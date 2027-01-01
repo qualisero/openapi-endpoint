@@ -93,7 +93,8 @@ export interface QueryClientLike {
  */
 export interface EndpointConfig<TClient extends QueryClientLike = QueryClientLike> {
   axios: AxiosInstance
-  queryClient: TClient
+  // `| undefined` keeps the generated `{ axios, queryClient }` valid under `exactOptionalPropertyTypes`.
+  queryClient?: TClient | undefined
   /** The OpenAPI path template, e.g. `/pets/{petId}` */
   path: string
   method: HttpMethod
