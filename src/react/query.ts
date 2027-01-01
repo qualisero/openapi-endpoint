@@ -190,7 +190,8 @@ export function useEndpointLazyQuery<
     isSuccess: query.isSuccess,
     isError: query.isError,
     error: query.error,
-    isEnabled: query.isEnabled,
+    // Not the inner query's flag, which is always false: whether fetch() can run.
+    isEnabled: resolveOperation(config.path, pathParams).isResolved,
     pathParams: query.pathParams,
     queryKey: query.queryKey,
     responseHeaders,

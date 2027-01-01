@@ -276,15 +276,7 @@ export function useEndpointLazyQuery<
     lazyFetch<TResponse, TQueryParams>(
       config.queryClient ?? defaultQueryClient,
       config,
-      // Getters, not values: a retry reads the path current at request time, as before the extraction.
-      {
-        get resolvedPath() {
-          return resolvedPath.value
-        },
-        get isResolved() {
-          return isResolved.value
-        },
-      },
+      { resolvedPath: resolvedPath.value, isResolved: isResolved.value },
       { axiosOptions, errorHandler, meta, staleTime: useQueryOptions?.staleTime as number | undefined },
       fetchOptions,
       (headers) => {
@@ -298,7 +290,8 @@ export function useEndpointLazyQuery<
     isSuccess: query.isSuccess,
     isError: query.isError,
     error: query.error,
-    isEnabled: query.isEnabled,
+    // Not the inner query's flag, which is always false: whether fetch() can run.
+    isEnabled: isResolved,
     pathParams: resolvedPathParams as ComputedRef<TPathParams>,
     queryKey: queryKey as ComputedRef<string[]>,
     responseHeaders,

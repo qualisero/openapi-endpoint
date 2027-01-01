@@ -1,6 +1,6 @@
 # sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.1)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.2)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)

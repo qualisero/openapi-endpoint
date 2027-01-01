@@ -1,3 +1,7 @@
+---
+title: Queries
+---
+
 # Queries
 
 This guide covers how to use queries for GET, HEAD, and OPTIONS operations with `@qualisero/sleeptight`.

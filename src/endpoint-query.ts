@@ -132,9 +132,11 @@ export async function lazyFetch<TResponse, TQueryParams extends Record<string, u
   fetchOptions?: LazyQueryFetchOptions<TQueryParams>,
   onHeaders?: (headers: Record<string, string>) => void,
 ): Promise<TResponse> {
+  // Read once: a retry must request the path this call is cached under.
+  const { resolvedPath } = operation
   if (!operation.isResolved) {
     throw new Error(
-      `Cannot fetch '${config.path}': path parameters not resolved. ` + `Resolved path: '${operation.resolvedPath}'`,
+      `Cannot fetch '${config.path}': path parameters not resolved. ` + `Resolved path: '${resolvedPath}'`,
     )
   }
 
@@ -142,10 +144,10 @@ export async function lazyFetch<TResponse, TQueryParams extends Record<string, u
   const { retry } = queryDefaults(client)
 
   return client.fetchQuery({
-    queryKey: operationQueryKey(operation.resolvedPath, qParams),
+    queryKey: operationQueryKey(resolvedPath, qParams),
     queryFn: buildQueryFn<TResponse>(
       config,
-      () => operation.resolvedPath,
+      () => resolvedPath,
       () => (qParams ?? {}) as Record<string, unknown>,
       hookOptions.axiosOptions,
       fetchOptions?.axiosOptions,

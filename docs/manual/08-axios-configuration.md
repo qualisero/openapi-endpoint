@@ -1,3 +1,7 @@
+---
+title: Axios Configuration
+---
+
 # Axios Configuration
 
 This guide covers advanced Axios configuration options for queries and mutations, including authentication, request/response transformations, progress tracking, and custom properties.

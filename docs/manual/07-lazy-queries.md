@@ -1,3 +1,7 @@
+---
+title: Lazy Queries
+---
+
 # Lazy Queries
 
 This guide covers the `useLazyQuery` hook — an alternative to `useQuery` that gives you full control over when queries execute.

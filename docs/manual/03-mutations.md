@@ -1,3 +1,7 @@
+---
+title: Mutations
+---
+
 # Mutations
 
 This guide covers how to use mutations for POST, PUT, PATCH, and DELETE operations with `@qualisero/sleeptight`.

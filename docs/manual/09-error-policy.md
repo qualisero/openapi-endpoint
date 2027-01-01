@@ -1,3 +1,7 @@
+---
+title: Global Error Policy
+---
+
 # Global Error Policy
 
 This guide covers `createApiErrorCaches` — the client-level hook for observing API errors once

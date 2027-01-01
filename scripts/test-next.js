@@ -1,6 +1,6 @@
 // Builds tests/next-app against the packed package.
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,6 +24,13 @@ try {
   rmSync(generated, { recursive: true, force: true })
   const cli = ['dist/cli.js', 'tests/fixtures/toy-openapi.json', generated, '--framework', 'react']
   execFileSync('node', cli, { cwd: root, stdio: 'inherit' })
+  // The built CLI must emit what the source CLI emits: the fixtures come from the source.
+  const fixtures = join(root, 'tests/fixtures/react')
+  for (const file of readdirSync(generated)) {
+    if (readFileSync(join(generated, file), 'utf8') !== readFileSync(join(fixtures, file), 'utf8')) {
+      throw new Error(`dist/cli.js output differs from tests/fixtures/react/${file}`)
+    }
+  }
 
   npm(['ci', '--prefix', app])
   npm(['install', '--no-save', '--prefix', app, tarball])

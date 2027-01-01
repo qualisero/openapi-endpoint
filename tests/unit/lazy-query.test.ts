@@ -209,11 +209,11 @@ describe('Lazy Query', () => {
       await expect(query.fetch()).rejects.toThrow()
     })
 
-    it('should not auto-enable when path params provided', () => {
+    it('reports through isEnabled whether fetch() can run, without fetching', () => {
       const query = scope.run(() => api.getPet.useLazyQuery({ petId: '123' }))!
 
-      // Lazy queries have enabled: false by default, meaning they won't auto-fetch
-      expect(query.isEnabled.value).toBe(false)
+      expect(query.isEnabled.value).toBe(true)
+      expect(mockAxios).not.toHaveBeenCalled()
     })
 
     it('should work with reactive path params', async () => {

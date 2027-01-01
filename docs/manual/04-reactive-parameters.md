@@ -1,3 +1,7 @@
+---
+title: Reactive Parameters
+---
+
 # Reactive Parameters
 
 This guide covers how to use reactive parameters for queries and mutations with `@qualisero/sleeptight`.
@@ -197,20 +201,25 @@ const updatePet = api.updatePet.useMutation(() => ({ petId: selectedPetId.value 
 
 **Note:** Don't pass a ref as a primitive value inside the params object (e.g., `{ petId: selectedPetId }`). This would pass the ref object itself, not its value. Use `computed()`, a getter function, or `ref({ petId: ... })` for the whole params object.
 
-### When to Recreate Mutation Instances
+### Resetting Mutation State per ID
 
-If you need a separate mutation state (like `isPending` or `error`) for each different ID, create a new mutation instance when the ID changes:
+If `isPending` or `error` should not carry over from one ID to the next, create the mutation once and call `reset()` when the ID changes. Do not call `useMutation` inside the `watch` callback: vue-query warns there, and the mutation is not cleaned up when the component unmounts.
 
 ```typescript
-watch(selectedPetId, () => {
-  // New mutation instance = new state tracking for this petId
-  const petMutation = api.updatePet.useMutation({ petId: selectedPetId.value })
-})
+import { ref, watch } from 'vue'
+import { api } from './api/init'
+
+const selectedPetId = ref('123')
+const updatePet = api.updatePet.useMutation(() => ({ petId: selectedPetId.value }))
+
+watch(selectedPetId, () => updatePet.reset())
 ```
+
+To keep separate state for several IDs at once, give each ID its own component (with `:key="petId"`) and call `useMutation` in that component's `setup`.
 
 **Alternative: Deferred Path Parameters**
 
-Instead of creating a new mutation instance, you can omit path parameters at hook time and provide them when calling `mutateAsync`:
+You can also omit path parameters at hook time and provide them when calling `mutateAsync`:
 
 ```typescript
 import { ref } from 'vue'
@@ -234,7 +243,6 @@ This approach is simpler when:
 
 - You need to call the mutation with different IDs dynamically
 - You're working inside a component where the ID changes
-- You want to avoid recreating mutation instances
 - You don't need per-ID state tracking (single `isPending`, `error`, etc.)
 
 ## Common Reactive Patterns

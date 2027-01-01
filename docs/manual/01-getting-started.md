@@ -1,3 +1,7 @@
+---
+title: Getting Started
+---
+
 # Getting Started
 
 This guide will help you set up and start using `@qualisero/sleeptight` in your Vue project. For React, see the [React guide](./10-react.md).
