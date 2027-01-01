@@ -7,7 +7,7 @@ This guide will help you set up and start using `@qualisero/sleeptight` in your 
 - Vue 3.3 or higher
 - TanStack Vue Query 5.90 or higher
 - Axios 1.12 or higher
-- An OpenAPI specification (JSON or YAML) for your API
+- An OpenAPI specification (JSON) for your API
 
 ## Installation
 
@@ -37,11 +37,16 @@ npx @qualisero/sleeptight ./api/openapi.json ./src/generated
 npx @qualisero/sleeptight https://api.example.com/openapi.json ./src/api
 ```
 
-This will generate three files:
+This will generate six files:
 
+- `api-client.ts` - The `createApiClient` factory
 - `openapi-types.ts` - TypeScript type definitions for your API
 - `api-operations.ts` - Operation definitions combining metadata and types
 - `api-enums.ts` - Type-safe enum constants from your API schema
+- `api-types.ts` - Type namespace for response and request types
+- `api-schemas.ts` - Schema type aliases
+
+With `--emit-value-schemas`, it also writes `api-value-schemas.ts` (JSON Schema value constraints).
 
 ## Step 2: Configure Axios
 
@@ -110,6 +115,8 @@ const api = createApiClient(axiosInstance, queryClient)
 export { api }
 ```
 
+See [Default Configuration](./06-cache-management.md#default-configuration) for how these defaults combine with hook options and library defaults.
+
 ## Step 4: Use in Your Components
 
 ### Using Queries
@@ -161,8 +168,8 @@ const handleSubmit = async () => {
 <template>
   <form @submit.prevent="handleSubmit">
     <input v-model="name" placeholder="Pet name" />
-    <button type="submit" :disabled="createPet.isPending">
-      {{ createPet.isPending ? 'Creating...' : 'Create Pet' }}
+    <button type="submit" :disabled="createPet.isPending.value">
+      {{ createPet.isPending.value ? 'Creating...' : 'Create Pet' }}
     </button>
   </form>
 </template>

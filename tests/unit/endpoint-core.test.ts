@@ -14,6 +14,7 @@ function setup() {
     setQueryData: vi.fn(),
     invalidateQueries: vi.fn(async () => {}),
     fetchQuery: vi.fn(),
+    getDefaultOptions: () => ({}),
   } satisfies QueryClientLike
   const config: EndpointConfig = {
     axios: axios as unknown as AxiosInstance,

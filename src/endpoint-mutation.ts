@@ -134,6 +134,7 @@ export function createMutationHandlers<
         ...axiosOptionsFromMutate,
         params: {
           ...(options.axiosOptions?.params || {}),
+          ...(axiosOptionsFromMutate?.params || {}),
           ...(hookQueryParams || {}),
           ...(queryParamsFromMutate || {}),
         },
@@ -199,8 +200,11 @@ export function createMutationHandlers<
         // Invalidate associated list path
         if (config.listPath) {
           const listResolvedPath = resolvePath(config.listPath, callPathParams)
-          if (isPathResolved(listResolvedPath)) {
-            const listQueryKey = generateQueryKey(listResolvedPath)
+          const listQueryKey = generateQueryKey(listResolvedPath)
+          // A POST just invalidated everything under its own path: a list at or under it would refetch twice.
+          const alreadyInvalidated =
+            config.method === HttpMethod.POST && callQueryKey.every((part, i) => part === listQueryKey[i])
+          if (isPathResolved(listResolvedPath) && !alreadyInvalidated) {
             await client.invalidateQueries({
               predicate: (query: { queryKey: readonly unknown[] }) => {
                 const qKey = query.queryKey

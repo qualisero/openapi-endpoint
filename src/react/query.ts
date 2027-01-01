@@ -4,7 +4,7 @@ import type { AxiosError } from 'axios'
 
 import type { LazyQueryFetchOptions } from '../types'
 import type { EndpointConfig, QueryOptions } from './types'
-import { assertQueryMethod, buildQueryFn, lazyFetch, QUERY_DEFAULTS } from '../endpoint-query'
+import { assertQueryMethod, buildQueryFn, lazyFetch, queryDefaults } from '../endpoint-query'
 import { stampErrorPolicyMeta } from '../error-policy'
 import { resolveOperation } from '../openapi-utils'
 import { useLatest } from './helpers'
@@ -109,7 +109,7 @@ export function useEndpointQuery<
         setResponseHeaders,
       ),
       enabled: isEnabled,
-      ...QUERY_DEFAULTS,
+      ...queryDefaults(client),
       meta,
       ...useQueryOptions,
     },

@@ -64,6 +64,7 @@ export type NoExcessReturn<T extends Record<string, unknown>, F extends () => T>
  * `QueryClient` class of each TanStack Query adapter satisfies it.
  */
 export interface QueryClientLike {
+  getDefaultOptions(): { queries?: { staleTime?: unknown; retry?: unknown } | undefined }
   cancelQueries(filters: { queryKey: readonly unknown[]; exact?: boolean }): Promise<void>
   setQueryData(queryKey: readonly unknown[], data: unknown): unknown
   invalidateQueries(filters: {

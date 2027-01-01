@@ -127,6 +127,30 @@ export function defineContract(harness: Harness): void {
       expect(t.axios).toHaveBeenCalledTimes(1)
     })
 
+    it('lets the client retry default replace the library one, lazy fetches included', async () => {
+      const t = setup({ defaultOptions: { queries: { retry: 1, retryDelay: 0 } } })
+      t.axios.mockRejectedValue(httpError(404))
+      const query = t.mount(() => t.api.listPets.useQuery())
+      await vi.waitFor(() => expect(query.current().isError).toBe(true))
+      expect(t.axios).toHaveBeenCalledTimes(2)
+
+      const lazy = t.mount(() => t.api.getPet.useLazyQuery({ petId: '1' }))
+      await expect(lazy.current().fetch()).rejects.toThrow('HTTP 404')
+      expect(t.axios).toHaveBeenCalledTimes(4)
+    })
+
+    it.each([
+      ['the library staleTime when the client sets none', undefined, 1],
+      ['the client staleTime default', { defaultOptions: { queries: { staleTime: 0 } } }, 2],
+    ])('uses %s', async (_name, clientConfig, requests) => {
+      const t = setup(clientConfig)
+      await succeeded(t.mount(() => t.api.listPets.useQuery()))
+      await succeeded(t.mount(() => t.api.listPets.useQuery()))
+      await settle()
+
+      expect(t.axios).toHaveBeenCalledTimes(requests)
+    })
+
     it('forwards the abort signal', async () => {
       const t = setup()
       t.axios.mockReturnValue(new Promise(() => {}))
@@ -211,13 +235,13 @@ export function defineContract(harness: Harness): void {
 
       await mutation.current().mutateAsync({
         data: { name: 'Rex' },
-        axiosOptions: { headers: { 'x-call': '2' } },
+        axiosOptions: { headers: { 'x-call': '2' }, params: { d: 4 } },
         queryParams: { c: 3 },
       })
 
       expect(t.request()).toMatchObject({ method: 'post', url: '/pets', data: { name: 'Rex' } })
       expect(t.request().headers).toEqual({ 'x-hook': '1', 'x-call': '2' })
-      expect(t.request().params).toEqual({ a: 1, b: 2, c: 3 })
+      expect(t.request().params).toEqual({ a: 1, b: 2, c: 3, d: 4 })
     })
 
     it('takes deferred path params', async () => {
@@ -277,6 +301,18 @@ export function defineContract(harness: Harness): void {
 
       expect(t.invalidated(['pets'])).toBe(true)
       expect(t.invalidated(['pets', { limit: 1 }])).toBe(true)
+    })
+
+    it('refetches a mounted list once after a POST to the list path', async () => {
+      const t = setup()
+      const list = t.mount(() => t.api.listPets.useQuery())
+      await succeeded(list)
+      const mutation = t.mount(() => t.api.createPet.useMutation())
+
+      await mutation.current().mutateAsync({ data: { name: 'Rex' } })
+      await settle()
+
+      expect(t.axios.mock.calls.map(([r]) => r.method)).toEqual(['get', 'post', 'get'])
     })
 
     it('invalidates invalidateOperations given as names or as a map', async () => {

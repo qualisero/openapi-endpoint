@@ -1,6 +1,6 @@
 # sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.31.1)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.0)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
@@ -301,13 +301,17 @@ Every mutation has the constant key `[operationId]`. Generated mutations expose 
 
 ```ts
 import { useIsMutating } from '@tanstack/vue-query' // React: '@tanstack/react-query'
+import { computed } from 'vue'
 
 // Any call to this operation, no setup needed
 const anyUpdating = useIsMutating({ mutationKey: api.updatePet.mutationKey })
 
 // One resource: pass the same key on both sides
 const mutationKey = [...api.updatePet.mutationKey, { petId }] // petId is a ref
-const updatePet = api.updatePet.useMutation({ petId }, { mutationKey })
+const updatePet = api.updatePet.useMutation(
+  computed(() => ({ petId: petId.value })),
+  { mutationKey },
+)
 const isUpdating = useIsMutating({ mutationKey })
 ```
 
@@ -465,12 +469,12 @@ The shapes below are Vue's. For React see the [React guide](docs/manual/10-react
 ```typescript
 {
   data: ComputedRef<T | undefined>
-  isLoading: ComputedRef<boolean>
+  isLoading: Ref<boolean>
   error: Ref<AxiosError<TError> | null>
   isEnabled: ComputedRef<boolean>
   queryKey: ComputedRef<unknown[]>
   onLoad: (cb: (data: T) => void) => void
-  refetch: () => Promise<void>
+  refetch: () => Promise<QueryObserverResult<T, AxiosError<TError>>>
 }
 ```
 
@@ -479,7 +483,7 @@ The shapes below are Vue's. For React see the [React guide](docs/manual/10-react
 ```typescript
 {
   data: ComputedRef<AxiosResponse<T> | undefined>
-  isPending: ComputedRef<boolean>
+  isPending: Ref<boolean>
   error: Ref<AxiosError<TError> | null>
   mutate: (vars) => void
   mutateAsync: (vars) => Promise<AxiosResponse>
@@ -501,11 +505,11 @@ import type {
 } from './generated/api-operations'
 
 // ApiResponse - default, ALL fields required
-type PetResponse = ApiResponse<OpType.getPet>
+type PetResponse = ApiResponse<'getPet'>
 // { readonly id: string, name: string, tag: string, status: 'available' | ... }
 
 // ApiResponseStrict - strict mode, only readonly/required fields required
-type PetResponseStrict = ApiResponseStrict<OpType.getPet>
+type PetResponseStrict = ApiResponseStrict<'getPet'>
 // { readonly id: string, name: string, tag?: string, status?: 'available' | ... }
 ```
 
@@ -652,6 +656,8 @@ For detailed guides, see [docs/manual/](docs/manual/):
 
 5. **Rename the command**, if a script calls the bin directly: `openapi-codegen` becomes `sleeptight`.
 6. **Replace the literal** `'__openapiEndpoint'`, if your code reads the error-policy stamp from `meta` by that string: the value of `ERROR_POLICY_META_KEY` is now `'__sleeptight'`. Code that uses the constant needs no change.
+
+7. **Check your `QueryClient` defaults**, if it sets `staleTime` or `retry` in `defaultOptions.queries`: since 0.32.0 they apply to the generated hooks. Before, the library's own defaults (one minute, no retry on 4xx) overrode them. See [Default Configuration](./docs/manual/06-cache-management.md#default-configuration).
 
 The existing CLI flags, the generated file names, `createApiClient(axios, queryClient)` and the hook calls do not change.
 

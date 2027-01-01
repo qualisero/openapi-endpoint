@@ -86,12 +86,9 @@ This is useful when:
 import { api } from './api/init'
 
 // Mutation with query parameters
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    queryParams: { userId: '456' },
-  },
-)
+const createPet = api.createPet.useMutation({
+  queryParams: { userId: '456' },
+})
 
 // Execute mutation
 await createPet.mutateAsync({
@@ -140,30 +137,24 @@ The `axiosOptions` parameter lets you pass custom Axios configuration options to
 ### Custom Headers
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      headers: {
-        'X-Custom-Header': 'custom-value',
-        Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-      },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    headers: {
+      'X-Custom-Header': 'custom-value',
+      Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
     },
   },
-)
+})
 ```
 
 ### Timeout Configuration
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      timeout: 10000, // 10 second timeout for mutations
-    },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    timeout: 10000, // 10 second timeout for mutations
   },
-)
+})
 ```
 
 ### Upload Progress Tracking
@@ -171,41 +162,35 @@ const createPet = api.createPet.useMutation(
 ```typescript
 const uploadProgress = ref(0)
 
-const uploadMutation = api.uploadFile.useMutation(
-  {},
-  {
-    axiosOptions: {
-      onUploadProgress: (progressEvent) => {
-        if (progressEvent.total) {
-          uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        }
-      },
+const uploadMutation = api.uploadFile.useMutation({
+  axiosOptions: {
+    onUploadProgress: (progressEvent) => {
+      if (progressEvent.total) {
+        uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+      }
     },
   },
-)
+})
 
 // In template
 <template>
-  <div v-if="uploadMutation.isPending">Uploading: {{ uploadProgress }}%</div>
+  <div v-if="uploadMutation.isPending.value">Uploading: {{ uploadProgress }}%</div>
 </template>
 ```
 
 ### Request/Response Transformation
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      transformRequest: [
-        (data) => {
-          // Apply custom transformation before sending
-          return JSON.stringify({ ...data, timestamp: Date.now() })
-        },
-      ],
-    },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    transformRequest: [
+      (data) => {
+        // Apply custom transformation before sending
+        return JSON.stringify({ ...data, timestamp: Date.now() })
+      },
+    ],
   },
-)
+})
 ```
 
 ### Overriding Options at Call Time
@@ -213,15 +198,12 @@ const createPet = api.createPet.useMutation(
 You can override axios options when calling `mutate()` or `mutateAsync()`:
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      timeout: 5000,
-      headers: { 'X-Setup-Header': 'setup-value' },
-    },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    timeout: 5000,
+    headers: { 'X-Setup-Header': 'setup-value' },
   },
-)
+})
 
 // Override options at call time
 await createPet.mutateAsync({
@@ -241,24 +223,21 @@ await createPet.mutateAsync({
 The `AxiosRequestConfigExtended` type supports arbitrary custom properties beyond standard Axios options:
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      // Standard Axios options
-      timeout: 5000,
-      headers: { 'X-Custom-Header': 'value' },
-      // Custom properties for interceptors or middleware
-      manualErrorHandling: true,
-      handledByAxios: false,
-      customRetryCount: 3,
-      requestMetadata: {
-        requestId: 'req-123',
-        source: 'create-pet',
-      },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    // Standard Axios options
+    timeout: 5000,
+    headers: { 'X-Custom-Header': 'value' },
+    // Custom properties for interceptors or middleware
+    manualErrorHandling: true,
+    handledByAxios: false,
+    customRetryCount: 3,
+    requestMetadata: {
+      requestId: 'req-123',
+      source: 'create-pet',
     },
   },
-)
+})
 ```
 
 ### Common Axios Options for Mutations
@@ -284,47 +263,38 @@ For more advanced Axios configuration patterns and examples, see [Axios Configur
 ### Success Handler
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    onSuccess: (data, variables, context) => {
-      console.log('Success!', data) // Response data
-      console.log('Variables:', variables) // Input parameters
-      console.log('Context:', context) // Mutation context
-    },
+const createPet = api.createPet.useMutation({
+  onSuccess: (data, variables, context) => {
+    console.log('Success!', data) // Response data
+    console.log('Variables:', variables) // Input parameters
+    console.log('Context:', context) // Mutation context
   },
-)
+})
 ```
 
 ### Error Handler
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    onError: (error, variables, context) => {
-      console.error('Error:', error)
-      console.error('Variables:', variables)
+const createPet = api.createPet.useMutation({
+  onError: (error, variables, context) => {
+    console.error('Error:', error)
+    console.error('Variables:', variables)
 
-      // Show user-friendly error message
-      alert(`Failed to create pet: ${error.message}`)
-    },
+    // Show user-friendly error message
+    alert(`Failed to create pet: ${error.message}`)
   },
-)
+})
 ```
 
 ### Settled Handler
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    onSettled: (data, error, variables, context) => {
-      console.log('Mutation completed')
-      // Always runs, regardless of success or error
-    },
+const createPet = api.createPet.useMutation({
+  onSettled: (data, error, variables, context) => {
+    console.log('Mutation completed')
+    // Always runs, regardless of success or error
   },
-)
+})
 ```
 
 ### Optimistic Updates
@@ -353,8 +323,9 @@ const updatePet = api.updatePet.useMutation(
     },
     onError: (error, variables, context) => {
       // Rollback on error
-      if (context?.previousPet) {
-        queryClient.setQueryData(petQuery.queryKey.value, context.previousPet)
+      const { previousPet } = (context ?? {}) as { previousPet?: unknown }
+      if (previousPet) {
+        queryClient.setQueryData(petQuery.queryKey.value, previousPet)
       }
     },
   },
@@ -372,7 +343,7 @@ console.log(createPet.isPending.value) // true while mutation is in progress
 console.log(createPet.isSuccess.value) // true if mutation succeeded
 console.log(createPet.isError.value) // true if mutation failed
 console.log(createPet.error.value) // Error object if mutation failed
-console.log(createPet.data.value) // Response data if mutation succeeded
+console.log(createPet.data.value) // Axios response if mutation succeeded
 ```
 
 ## Automatic Cache Management
@@ -385,12 +356,11 @@ By default, mutations automatically:
 
 ```typescript
 // Automatic cache management (default)
-const createPet = api.createPet.useMutation({ petId: '123' })
+const updatePet = api.updatePet.useMutation({ petId: '123' })
 
 // This will:
 // 1. Update cache for getPet/123 with returned data
-// 2. Invalidate getPet/123 query
-// 3. Invalidate listPets query (detected as related list)
+// 2. Invalidate listPets query (detected as related list)
 ```
 
 ## Manual Cache Control
@@ -416,24 +386,18 @@ refetch is required instead.
 ### Specify Operations to Invalidate
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  { petId: '123' },
-  {
-    invalidateOperations: ['listPets', 'getUserPets'],
-  },
-)
+const createPet = api.createPet.useMutation({
+  invalidateOperations: ['listPets', 'getUserPets'],
+})
 ```
 
 ### Manually Refetch Endpoints
 
 ```typescript
 const petListQuery = api.listPets.useQuery()
-const createPet = api.createPet.useMutation(
-  { petId: '123' },
-  {
-    refetchEndpoints: [petListQuery], // Refetch these endpoints
-  },
-)
+const createPet = api.createPet.useMutation({
+  refetchEndpoints: [petListQuery], // Refetch these endpoints
+})
 ```
 
 ## Common Mutation Patterns
@@ -448,19 +412,16 @@ import { api } from './api/init'
 const name = ref('')
 const species = ref('cat')
 
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    onSuccess: () => {
-      name.value = ''
-      species.value = 'cat'
-      alert('Pet created successfully!')
-    },
-    onError: (error) => {
-      alert(`Failed to create pet: ${error.message}`)
-    },
+const createPet = api.createPet.useMutation({
+  onSuccess: () => {
+    name.value = ''
+    species.value = 'cat'
+    alert('Pet created successfully!')
   },
-)
+  onError: (error) => {
+    alert(`Failed to create pet: ${error.message}`)
+  },
+})
 
 const handleSubmit = async () => {
   await createPet.mutateAsync({
@@ -476,8 +437,8 @@ const handleSubmit = async () => {
       <option value="cat">Cat</option>
       <option value="dog">Dog</option>
     </select>
-    <button type="submit" :disabled="createPet.isPending">
-      {{ createPet.isPending ? 'Creating...' : 'Create Pet' }}
+    <button type="submit" :disabled="createPet.isPending.value">
+      {{ createPet.isPending.value ? 'Creating...' : 'Create Pet' }}
     </button>
   </form>
 </template>
@@ -506,8 +467,8 @@ const handleDelete = async () => {
 </script>
 
 <template>
-  <button @click="handleDelete" :disabled="deletePet.isPending">
-    {{ deletePet.isPending ? 'Deleting...' : 'Delete Pet' }}
+  <button @click="handleDelete" :disabled="deletePet.isPending.value">
+    {{ deletePet.isPending.value ? 'Deleting...' : 'Delete Pet' }}
   </button>
 </template>
 ```
@@ -525,11 +486,10 @@ const updatePet = api.updatePet.useMutation(
   { petId: '123' },
   {
     onSuccess: (data) => {
-      petName.value = data.name
+      petName.value = data.data.name
     },
     onError: () => {
       alert('Failed to update pet')
-      // Rollback happens automatically via onError handler in mutation
     },
   },
 )

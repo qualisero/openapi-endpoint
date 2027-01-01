@@ -16,10 +16,10 @@ Reactive parameters allow your API calls to automatically refetch when their dep
 ### Using `ref`
 
 ```typescript
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { api } from './api/init'
 
-const selectedPetId = ref<string | null>(null)
+const selectedPetId = ref<string | undefined>(undefined)
 
 const { data: pet } = api.getPet.useQuery(
   { petId: selectedPetId.value }, // Static value - won't refetch
@@ -36,7 +36,7 @@ selectedPetId.value = '123' // Triggers refetch
 ### Using `computed`
 
 ```typescript
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { api } from './api/init'
 
 const userId = ref('123')
@@ -83,7 +83,7 @@ statusFilter.value = PetStatus.Adopted // Triggers refetch
 ### Pagination
 
 ```typescript
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { api } from './api/init'
 
 const page = ref(1)
@@ -136,12 +136,10 @@ const selectedUserId = ref<string | undefined>(undefined)
 const shouldFetchPets = ref(true)
 
 const { data: userPets } = api.listUserPets.useQuery(
-  computed(() => {
-    if (!selectedUserId.value || !shouldFetchPets.value) {
-      return null // Return null to disable query
-    }
-    return { userId: selectedUserId.value }
-  }),
+  computed(() => ({
+    // An undefined path param disables the query
+    userId: shouldFetchPets.value ? selectedUserId.value : undefined,
+  })),
 )
 
 // Query enables/disables based on reactive parameters
@@ -157,12 +155,9 @@ import { api } from './api/init'
 
 const isAuthenticated = ref(false)
 
-const { data: profile } = api.getProfile.useQuery(
-  {},
-  {
-    enabled: computed(() => isAuthenticated.value),
-  },
-)
+const { data: profile } = api.getProfile.useQuery({
+  enabled: computed(() => isAuthenticated.value),
+})
 
 // Query only runs when authenticated
 isAuthenticated.value = true // Starts fetching
@@ -202,7 +197,7 @@ const updatePet = api.updatePet.useMutation(() => ({ petId: selectedPetId.value 
 
 ### When to Recreate Mutation Instances
 
-If you need a separate mutation state (like `isLoading` or `error`) for each different ID, create a new mutation instance when the ID changes:
+If you need a separate mutation state (like `isPending` or `error`) for each different ID, create a new mutation instance when the ID changes:
 
 ```typescript
 watch(selectedPetId, () => {
@@ -238,7 +233,7 @@ This approach is simpler when:
 - You need to call the mutation with different IDs dynamically
 - You're working inside a component where the ID changes
 - You want to avoid recreating mutation instances
-- You don't need per-ID state tracking (single `isLoading`, `error`, etc.)
+- You don't need per-ID state tracking (single `isPending`, `error`, etc.)
 
 ## Common Reactive Patterns
 
@@ -313,11 +308,10 @@ const showDetails = ref(false)
 const petId = ref('123')
 
 const { data: pet } = api.getPet.useQuery(
-  computed(() => {
-    // Return null when details shouldn't be shown
-    if (!showDetails.value) return null
-    return { petId: petId.value }
-  }),
+  computed(() => ({
+    // An undefined petId disables the query when details shouldn't be shown
+    petId: showDetails.value ? petId.value : undefined,
+  })),
 )
 
 // Toggle details view
@@ -351,13 +345,13 @@ This is much simpler than the reactive pattern using `shouldLoad` refs — no re
 
 1. **Use `computed` for reactive parameters** - Wrap reactive values in `computed()` to trigger automatic refetches
 
-2. **Return `null` to disable queries** - When a reactive computation should disable the query, return `null` instead of an object
+2. **Use `undefined` to disable queries** - When a reactive computation should disable the query, set a path param to `undefined`
 
 3. **Combine with `enabled` option** - Use `enabled` for additional control beyond just parameter availability
 
 4. **Debounce frequent updates** - Use debounce for search inputs to avoid excessive requests
 
-5. **Mutations don't support reactive path params** - Create new mutation instances when path parameters need to change
+5. **Mutation path params can be reactive** - Pass a `computed()`, a getter or a ref; a change does not run the mutation
 
 ## What's Next?
 

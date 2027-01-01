@@ -122,11 +122,11 @@ describe('Lazy Query', () => {
       expect(query.error.value).toBeTruthy()
     })
 
-    it('(§2.2) lazy fetch() on 404 makes exactly one axios call even with a retry:3 QueryClient', async () => {
-      // A retry:3 client proves the fix: without no4xxRetry on the lazy fetchQuery,
-      // the 404 would retry 3× → 4 calls; with the fix applied, only 1 call is made.
+    it('(§2.2) lazy fetch() on 404 makes exactly one axios call when the client sets no retry', async () => {
+      // fetchQuery alone never retries; a client that sets `retry` replaces the
+      // library policy (covered by the contract suite).
       const retryClient = new QueryClient({
-        defaultOptions: { queries: { retry: 3, retryDelay: 0, gcTime: 0 } },
+        defaultOptions: { queries: { retryDelay: 0, gcTime: 0 } },
       })
       const error404 = { isAxiosError: true, response: { status: 404 }, message: 'Not Found' }
       mockAxios.mockRejectedValueOnce(error404)

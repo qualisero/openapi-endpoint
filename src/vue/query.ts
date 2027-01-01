@@ -4,7 +4,7 @@ import type { AxiosError } from 'axios'
 
 import type { LazyQueryFetchOptions } from '../types'
 import type { EndpointConfig, QueryOptions } from './types'
-import { assertQueryMethod, buildQueryFn, lazyFetch, QUERY_DEFAULTS } from '../endpoint-query'
+import { assertQueryMethod, buildQueryFn, lazyFetch, queryDefaults } from '../endpoint-query'
 import {
   defaultQueryClient,
   normalizeParamsOptions,
@@ -158,7 +158,7 @@ export function useEndpointQuery<
       },
     ),
     enabled: isEnabled,
-    ...QUERY_DEFAULTS,
+    ...queryDefaults(config.queryClient ?? defaultQueryClient),
     meta,
     ...useQueryOptions,
   } as unknown as Parameters<typeof useQuery>[0]

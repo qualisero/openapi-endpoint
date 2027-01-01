@@ -66,12 +66,9 @@ const { data: pet } = api.getPet.useQuery(
 ### Stale Time
 
 ```typescript
-const { data: pets } = api.listPets.useQuery(
-  {},
-  {
-    staleTime: 60 * 1000, // 1 minute
-  },
-)
+const { data: pets } = api.listPets.useQuery({
+  staleTime: 60 * 1000, // 1 minute
+})
 
 // Data is considered fresh for 1 minute, no refetch within that time
 ```
@@ -79,12 +76,9 @@ const { data: pets } = api.listPets.useQuery(
 ### Garbage Collection Time (gcTime)
 
 ```typescript
-const { data: pets } = api.listPets.useQuery(
-  {},
-  {
-    gcTime: 5 * 60 * 1000, // 5 minutes
-  },
-)
+const { data: pets } = api.listPets.useQuery({
+  gcTime: 5 * 60 * 1000, // 5 minutes
+})
 
 // Data stays in cache for 5 minutes after becoming inactive
 ```
@@ -92,31 +86,32 @@ const { data: pets } = api.listPets.useQuery(
 ### Retry Behavior
 
 ```typescript
-const { data: pets } = api.listPets.useQuery(
-  {},
-  {
-    retry: 3, // Retry failed requests 3 times
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-  },
-)
+const { data: pets } = api.listPets.useQuery({
+  retry: 3, // Retry failed requests 3 times
+  retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+})
 ```
 
-### Custom Success/Error Handlers
+### Load and Error Handling
+
+Use `onLoad` to run code the first time data is available. To react to errors, watch the returned `error`.
 
 ```typescript
-const { data: pets } = api.listPets.useQuery(
-  {},
-  {
-    onSuccess: (data) => {
-      console.log('Pets loaded:', data)
-      // Update local state, show notification, etc.
-    },
-    onError: (error) => {
-      console.error('Failed to load pets:', error)
-      // Show error message to user
-    },
+import { watch } from 'vue'
+
+const { data: pets, error } = api.listPets.useQuery({
+  onLoad: (data) => {
+    console.log('Pets loaded:', data)
+    // Update local state, show notification, etc.
   },
-)
+})
+
+watch(error, (err) => {
+  if (err) {
+    console.error('Failed to load pets:', err)
+    // Show error message to user
+  }
+})
 ```
 
 ## Axios Configuration
@@ -234,12 +229,12 @@ The `useQuery` hook returns a reactive object with the following properties:
 ```typescript
 interface QueryResult {
   data: ComputedRef<T | undefined> // The fetched data
-  isLoading: ComputedRef<boolean> // True while initial fetch is in progress
-  isFetching: ComputedRef<boolean> // True while any fetch is in progress (including refetches)
-  isError: ComputedRef<boolean> // True if an error occurred
-  error: ComputedRef<AxiosError | null> // Error object if query failed
+  isLoading: Ref<boolean> // True while initial fetch is in progress
+  isFetching: Ref<boolean> // True while any fetch is in progress (including refetches)
+  isError: Ref<boolean> // True if an error occurred
+  error: Ref<AxiosError | null> // Error object if query failed
   refetch: () => Promise<unknown> // Manually trigger refetch
-  invalidate: () => Promise<void> // Invalidate cache and refetch
+  queryKey: ComputedRef<unknown[]> // Pass to queryClient.invalidateQueries() to invalidate
 }
 ```
 
@@ -257,7 +252,7 @@ const fetchAvailability = (params: ApiQueryParams<'getAvailabilityQuery'>) =>
 - No request fires on mount
 - `fetch()` accepts query params at call time and returns `Promise<TResponse>`
 - Result is cached — subsequent calls with the same params use `staleTime: Infinity` by default
-- `data`, `isPending`, `isError` are all reactive and update after each `fetch()`
+- `data`, `isPending`, `isError` are reactive, but follow the query key without query parameters. After `fetch({ queryParams })`, read the value that `fetch()` resolves to
 
 **When to use lazy queries:**
 
@@ -323,7 +318,7 @@ const { data: user } = api.getUser.useQuery({ userId: '123' })
 
 // Second query depends on first query's result
 const { data: userPets } = api.listUserPets.useQuery(
-  { userId: user.value?.id }, // Only fetches when user is loaded
+  computed(() => ({ userId: user.value?.id })), // Only fetches when user is loaded
   {
     enabled: computed(() => Boolean(user.value)),
   },

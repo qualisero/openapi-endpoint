@@ -106,6 +106,10 @@ const customQueryClient = new QueryClient({
 const api = createApiClient(axiosInstance, customQueryClient)
 ```
 
+`useQuery` has two library defaults: a `staleTime` of 1 minute, and no retry on a 4xx response with up to 3 retries otherwise. For each of them, an option passed to the hook wins over the client's `defaultOptions.queries`, which wins over the library default. The `defaultQueryClient` that Vue uses without a client sets no default options, so the library defaults apply. `useLazyQuery` handles `staleTime` differently: see [Lazy Queries](./07-lazy-queries.md#cache-behavior).
+
+A client that sets `retry` replaces the whole retry policy, including "no retry on 4xx": with `retry: 3` on the client, a 404 is retried three times. Defaults set with `queryClient.setQueryDefaults(key, ...)` are not looked at, so the library default still wins over them.
+
 ## Manual Cache Control
 
 ### Manual Refetch
@@ -282,8 +286,9 @@ const updatePet = api.updatePet.useMutation(
 
     onError: (error, variables, context) => {
       // Rollback on error
-      if (context?.previousPet) {
-        queryClient.setQueryData(petQueryKey, context.previousPet)
+      const { previousPet } = (context ?? {}) as { previousPet?: unknown }
+      if (previousPet) {
+        queryClient.setQueryData(petQueryKey, previousPet)
       }
     },
 
@@ -321,8 +326,9 @@ const createPet = api.createPet.useMutation({
   },
 
   onError: (error, variables, context) => {
-    if (context?.previousPets) {
-      queryClient.setQueryData(listQueryKey, context.previousPets)
+    const { previousPets } = (context ?? {}) as { previousPets?: unknown }
+    if (previousPets) {
+      queryClient.setQueryData(listQueryKey, previousPets)
     }
   },
 
@@ -332,8 +338,6 @@ const createPet = api.createPet.useMutation({
 })
 ```
 
-````
-
 ## Advanced Cache Strategies
 
 ### Prefetching Data
@@ -341,31 +345,24 @@ const createPet = api.createPet.useMutation({
 Load data before it's needed:
 
 ```typescript
-import { useQueryClient } from '@tanstack/vue-query'
 import { api } from './api/init'
 
-const queryClient = useQueryClient()
+const petQuery = api.getPet.useLazyQuery(
+  { petId: '123' },
+  { staleTime: 60 * 1000 }, // Fresh for 1 minute
+)
 
 // Prefetch on hover
 const handleMouseEnter = () => {
-  queryClient.prefetchQuery({
-    queryKey: ['pets', '123'],
-    queryFn: async () => {
-      const result = await api.getPet.useQuery({ petId: '123' })
-      return result.data.value
-    },
-    staleTime: 60 * 1000, // Fresh for 1 minute
-  })
+  petQuery.fetch().catch(() => {})
 }
-````
+```
 
 ### Pagination Cache Management
 
 ```typescript
-import { useQueryClient } from '@tanstack/vue-query'
 import { api } from './api/init'
 
-const queryClient = useQueryClient()
 const page = ref(1)
 
 const { data: pets } = api.listPets.useQuery({
@@ -375,20 +372,14 @@ const { data: pets } = api.listPets.useQuery({
   })),
 })
 
+const nextPageQuery = api.listPets.useLazyQuery()
+
 // Load next page and keep previous pages in cache
 const loadNextPage = () => {
   const nextPage = page.value + 1
 
   // Prefetch next page
-  queryClient.prefetchQuery({
-    queryKey: ['pets', { page: nextPage, limit: 20 }],
-    queryFn: async () => {
-      const result = await api.listPets.useQuery({
-        queryParams: { page: nextPage, limit: 20 },
-      })
-      return result.data.value
-    },
-  })
+  nextPageQuery.fetch({ queryParams: { page: nextPage, limit: 20 } }).catch(() => {})
 
   page.value = nextPage // Now the next page is already cached!
 }
@@ -415,7 +406,7 @@ const updatePet = api.updatePet.useMutation(
       queryClient.setQueryData(petQueryKey, (old: any) => ({
         ...old,
         ...variables.data,
-        ...data, // Merge with server response
+        ...data.data, // Merge with server response
       }))
 
       // Invalidate other dependent queries
