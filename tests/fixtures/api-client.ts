@@ -132,7 +132,7 @@ function _queryNoParams<Op extends AllOps>(
      * - `isLoading`: Whether the query is loading
      * - `error`: Error object if the query failed
      * - `refetch`: Function to manually trigger a refetch
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'pending' | 'error' | 'success'
      *
      * @param options - Query options (enabled, refetchInterval, etc.)
@@ -144,7 +144,7 @@ function _queryNoParams<Op extends AllOps>(
      *
      * Returns an object with:
      * - `data`: The response data
-     * - `isPending`: True while a fetch is in progress
+     * - `isPending`: True until a fetch has succeeded or failed, also before the first fetch
      * - `isSuccess`: True after at least one successful fetch
      * - `isError`: True after a failed fetch
      * - `error`: The error from the last failed fetch
@@ -225,7 +225,7 @@ function _queryWithParams<Op extends AllOps>(
      * - `isLoading`: Whether the query is loading
      * - `error`: Error object if the query failed
      * - `refetch`: Function to manually trigger a refetch
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'pending' | 'error' | 'success'
      *
      * @param pathParams - Path parameters for the URL template
@@ -238,7 +238,7 @@ function _queryWithParams<Op extends AllOps>(
      *
      * Returns an object with:
      * - `data`: The response data
-     * - `isPending`: True while a fetch is in progress
+     * - `isPending`: True until a fetch has succeeded or failed, also before the first fetch
      * - `isSuccess`: True after at least one successful fetch
      * - `isError`: True after a failed fetch
      * - `error`: The error from the last failed fetch
@@ -309,7 +309,7 @@ function _mutationNoParams<Op extends AllOps>(
      * - `data`: The response data
      * - `isLoading`: Whether the mutation is in progress
      * - `error`: Error object if the mutation failed
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'idle' | 'pending' | 'error' | 'success'
      *
      * @param options - Mutation options (onSuccess, onError, etc.)
@@ -373,7 +373,7 @@ function _mutationWithParams<Op extends AllOps>(
      * - `data`: The response data
      * - `isLoading`: Whether the mutation is in progress
      * - `error`: Error object if the mutation failed
-     * - `isPending`: Alias for isLoading
+     * - `isPending`: True until the query has data or an error
      * - `status`: 'idle' | 'pending' | 'error' | 'success'
      *
      * @param pathParams - Path parameters for the URL template, or undefined/null for deferred supply at call time

@@ -144,7 +144,7 @@ Create `sleeptight.config.json` in your project root to codegen multiple specs i
 
 Run `npx @qualisero/sleeptight` with no arguments to discover and use the config automatically. Passing positional arguments bypasses the config entirely: one-off runs use CLI flags only.
 
-The `framework` key (`"vue"` or `"react"`) can be set in `options` for all specs, or per spec, where it overrides `options`. Each spec without it is detected from its own output directory, and all specs are checked before any file is written.
+The `framework` key (`"vue"` or `"react"`) can be set in `options` for all specs, or per spec, where it overrides `options`. Each spec without it is detected from its own output directory, and the framework of every spec is resolved before any file is written.
 
 ### Common CLI flags
 
@@ -649,6 +649,9 @@ For detailed guides, see [docs/manual/](docs/manual/):
    ```
 
    Pass `--framework vue` (or set `"framework": "vue"` in the config file) if the framework cannot be detected: neither TanStack adapter resolves from the output directory, or both do.
+
+5. **Rename the command**, if a script calls the bin directly: `openapi-codegen` becomes `sleeptight`.
+6. **Replace the literal** `'__openapiEndpoint'`, if your code reads the error-policy stamp from `meta` by that string: the value of `ERROR_POLICY_META_KEY` is now `'__sleeptight'`. Code that uses the constant needs no change.
 
 The existing CLI flags, the generated file names, `createApiClient(axios, queryClient)` and the hook calls do not change.
 

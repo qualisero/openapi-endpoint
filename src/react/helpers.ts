@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useInsertionEffect, useRef, type RefObject } from 'react'
 import { MutationCache, QueryCache, type QueryClient } from '@tanstack/react-query'
 
 import { createApiErrorHandlers } from '../error-policy'
@@ -8,14 +8,17 @@ import type { ApiErrorPolicyOptions, QueryClientLike } from '../types'
 null as unknown as QueryClient satisfies QueryClientLike
 
 /**
- * A ref holding the value of the latest render, for callbacks with a stable identity.
- * Written during render, so a child's effect never reads the previous render's value.
+ * A ref holding the value of the latest committed render, for callbacks with a stable identity.
+ * Written in an insertion effect: it runs before every layout and passive effect, and a
+ * render that React discards never reaches the ref.
  *
  * @internal
  */
 export function useLatest<T>(value: T): RefObject<T> {
   const ref = useRef(value)
-  ref.current = value
+  useInsertionEffect(() => {
+    ref.current = value
+  })
   return ref
 }
 
