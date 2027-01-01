@@ -11,7 +11,7 @@ import {
   type MutateAsyncFn,
   HttpMethod,
   isMutationMethod,
-} from './types'
+} from '../types'
 import {
   isPathResolved,
   normalizeParamsOptions,
@@ -19,8 +19,8 @@ import {
   resolvePath,
   generateQueryKey,
   operationIdentity,
-} from './openapi-utils'
-import { stampErrorPolicyMeta } from './error-policy'
+} from '../openapi-utils'
+import { stampErrorPolicyMeta } from '../error-policy'
 
 type AnyCallback = (...args: unknown[]) => unknown
 

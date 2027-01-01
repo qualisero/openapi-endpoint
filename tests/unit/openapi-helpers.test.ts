@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { defaultQueryClient } from '@/openapi-helpers'
+import { defaultQueryClient } from '@/vue/helpers'
 
 /**
  * Tests for openapi-helpers module.

@@ -9,9 +9,9 @@ import {
   type LazyQueryFetchOptions,
   type AxiosRequestConfigExtended,
   isQueryMethod,
-} from './types'
-import { normalizeParamsOptions, useResolvedOperation, generateQueryKey } from './openapi-utils'
-import { stampErrorPolicyMeta } from './error-policy'
+} from '../types'
+import { normalizeParamsOptions, useResolvedOperation, generateQueryKey } from '../openapi-utils'
+import { stampErrorPolicyMeta } from '../error-policy'
 
 /**
  * No-retry policy for 4xx HTTP errors. Extracted so both `useEndpointQuery`
