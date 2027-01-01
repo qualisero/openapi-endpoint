@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref } from 'vue'
 import { useIsMutating, type QueryClient } from '@tanstack/vue-query'
-import { useEndpointMutation } from '@/openapi-mutation'
+import { useEndpointMutation } from '@/vue/mutation'
 import { HttpMethod } from '@/types'
 import { createApiClient } from '../fixtures/api-client'
 import { createTestScope } from '../helpers'

@@ -1,7 +1,4 @@
 import { type AxiosInstance, type AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
-import type { MutationKey, MutationObserverOptions, QueryKey, QueryObserverOptions } from '@tanstack/query-core'
-import type { ComputedRef, Ref } from 'vue'
-import type { QueryClient } from '@tanstack/vue-query'
 
 /**
  * Extended Axios request configuration that allows custom properties.
@@ -35,13 +32,8 @@ export function isMutationMethod(method: HttpMethod): boolean {
 }
 
 // ============================================================================
-// Reactive Patterns
+// Path params getter constraint
 // ============================================================================
-
-/**
- * A value that can be reactive (ref, computed, getter function) or direct.
- */
-export type ReactiveOr<T> = T | Ref<T> | ComputedRef<T> | (() => T)
 
 /**
  * Constrains a getter function `F` so that its return type has no excess
@@ -63,11 +55,30 @@ export type ReactiveOr<T> = T | Ref<T> | ComputedRef<T> | (() => T)
 export type NoExcessReturn<T extends Record<string, unknown>, F extends () => T> =
   Exclude<keyof ReturnType<F>, keyof T> extends never ? F : never
 
+// ============================================================================
+// Query client (structural, so this module needs no TanStack import)
+// ============================================================================
+
 /**
- * Reactive value that excludes function getters.
- * @internal Used for internal type inference.
+ * The `QueryClient` methods that framework-independent code calls. The
+ * `QueryClient` class of each TanStack Query adapter satisfies it.
  */
-export type ReactiveValue<T> = T | Ref<T> | ComputedRef<T>
+export interface QueryClientLike {
+  cancelQueries(filters: { queryKey: readonly unknown[]; exact?: boolean }): Promise<void>
+  setQueryData(queryKey: readonly unknown[], data: unknown): unknown
+  invalidateQueries(filters: {
+    queryKey?: readonly unknown[]
+    exact?: boolean
+    predicate?: (query: { queryKey: readonly unknown[] }) => boolean
+  }): Promise<void>
+  fetchQuery<T>(options: {
+    queryKey: readonly unknown[]
+    queryFn: (context: { signal: AbortSignal }) => Promise<T>
+    staleTime?: number
+    meta?: Record<string, unknown>
+    retry?: boolean | number | ((failureCount: number, error: Error) => boolean)
+  }): Promise<T>
+}
 
 // ============================================================================
 // Endpoint Config (runtime config for each operation)
@@ -80,9 +91,9 @@ export type ReactiveValue<T> = T | Ref<T> | ComputedRef<T>
  * Created by the generated `createApiClient` factory and embedded per-operation
  * in the generated `api-client.ts`.
  */
-export interface EndpointConfig {
+export interface EndpointConfig<TClient extends QueryClientLike = QueryClientLike> {
   axios: AxiosInstance
-  queryClient: QueryClient
+  queryClient: TClient
   /** The OpenAPI path template, e.g. `/pets/{petId}` */
   path: string
   method: HttpMethod
@@ -192,34 +203,16 @@ export interface CacheInvalidationOptions {
 // Query Options
 // ============================================================================
 
-type MaybeRefLeaf<T> = T | Ref<T> | ComputedRef<T>
-type MaybeRefDeep<T> = T extends (...args: never[]) => unknown
-  ? T
-  : T extends object
-    ? { [K in keyof T]: MaybeRefDeep<T[K]> }
-    : MaybeRefLeaf<T>
-
-type BaseQueryOptions<TResponse, _TQueryParams extends Record<string, unknown>, TError = unknown> = MaybeRefDeep<
-  QueryObserverOptions<TResponse, AxiosError<TError>, TResponse, TResponse, QueryKey>
-> & { shallow?: boolean }
-
 /**
- * Options for `useQuery` composable. Accepts all TanStack Query options plus:
- * - `enabled`: reactive boolean
- * - `queryParams`: reactive query string parameters
- * - `onLoad`: callback when data loads for the first time
- * - `errorHandler`: custom error handler
- * - `axiosOptions`: additional axios config
+ * Query options this library adds on top of TanStack Query.
  *
- * @template TResponse    The response data type for this operation
- * @template TQueryParams The query parameters type for this operation
+ * @template TResponse         The response data type for this operation
+ * @template TError            The error response body type
+ * @template TEnabled          Accepted shape of `enabled`
+ * @template TQueryParamsInput Accepted shape of `queryParams`
  */
-export type QueryOptions<
-  TResponse,
-  TQueryParams extends Record<string, unknown> = Record<string, never>,
-  TError = unknown,
-> = Omit<BaseQueryOptions<TResponse, TQueryParams, TError>, 'queryKey' | 'queryFn' | 'enabled'> & {
-  enabled?: ReactiveOr<boolean>
+export type QueryOwnOptions<TResponse, TError, TEnabled, TQueryParamsInput> = {
+  enabled?: TEnabled
   onLoad?: (data: TResponse) => void
   axiosOptions?: AxiosRequestConfigExtended
   /**
@@ -244,7 +237,7 @@ export type QueryOptions<
    * is supplied. With the default `TError = unknown` it is `AxiosError<unknown>`.
    */
   skipGlobalError?: boolean | ((error: AxiosError<TError>) => boolean)
-  queryParams?: ReactiveOr<TQueryParams>
+  queryParams?: TQueryParamsInput
 }
 
 /**
@@ -289,75 +282,52 @@ export type MutationVars<
   ? MutationVarsBase<TPathParams, TQueryParams>
   : MutationVarsBase<TPathParams, TQueryParams> & { data?: TRequest }
 
-type BaseMutationOptions<
-  TResponse,
-  TPathParams extends Record<string, unknown>,
-  TRequest,
-  TQueryParams extends Record<string, unknown>,
-  TError = unknown,
-> = MaybeRefDeep<
-  MutationObserverOptions<
-    AxiosResponse<TResponse>,
-    AxiosError<TError>,
-    MutationVars<TPathParams, TRequest, TQueryParams>,
-    unknown
-  >
-> & { shallow?: boolean }
-
 /**
- * Options for `useMutation` composable.
+ * Mutation options this library adds on top of TanStack Query.
  *
- * @template TResponse    Response data type
- * @template TPathParams  Path parameters type
- * @template TRequest     Request body type
- * @template TQueryParams Query parameters type
+ * @template TError            The error response body type
+ * @template TQueryParamsInput Accepted shape of `queryParams`
+ * @template TMutationKey      Accepted shape of `mutationKey`
  */
-export type MutationOptions<
-  TResponse,
-  TPathParams extends Record<string, unknown>,
-  TRequest,
-  TQueryParams extends Record<string, unknown> = Record<string, never>,
-  TError = unknown,
-> = Omit<BaseMutationOptions<TResponse, TPathParams, TRequest, TQueryParams, TError>, 'mutationFn' | 'mutationKey'> &
-  CacheInvalidationOptions & {
-    axiosOptions?: AxiosRequestConfigExtended
-    queryParams?: ReactiveOr<TQueryParams>
-    /**
-     * Serialise this mutation with others sharing the same scope: queued
-     * mutations run one at a time in submission order (TanStack `scope`).
-     * `true` derives the scope id from the operation's resolved path;
-     * a string is used as the scope id verbatim.
-     *
-     * When path parameters are deferred to mutate-time, `true` falls back to
-     * the path template (e.g. `serialize:PATCH:/pets/{petId}`), serialising
-     * all mutations of that operation. For per-resource granularity with
-     * deferred params, supply path parameters at hook-time or use a string scope.
-     *
-     * An explicit `scope` option from the caller always takes precedence over
-     * `serialize`. A warning is emitted when both are set.
-     */
-    serialize?: boolean | string
-    /**
-     * Mutation key, used by `useIsMutating` / `useMutationState` and mutation defaults.
-     * Defaults to `[operationId]` (or `["METHOD /path"]` when the operation has no id);
-     * the default never includes path params.
-     */
-    mutationKey?: ReactiveValue<MutationKey>
-    /**
-     * Suppress the client-level `onError` policy for this call.
-     * `true` → always suppress; function → suppress when it returns `true`
-     * (e.g. only on 409). The promise rejects either way; this controls the
-     * global side-effect only.
-     *
-     * Note: the predicate is only evaluated for axios errors. A non-axios throw
-     * (e.g. synthesised by a request interceptor) cannot be selectively
-     * suppressed; use `skipGlobalError: true` to always suppress.
-     *
-     * The predicate parameter is narrowed to `AxiosError<TError>` when `TError`
-     * is supplied. With the default `TError = unknown` it is `AxiosError<unknown>`.
-     */
-    skipGlobalError?: boolean | ((error: AxiosError<TError>) => boolean)
-  }
+export type MutationOwnOptions<TError, TQueryParamsInput, TMutationKey> = CacheInvalidationOptions & {
+  axiosOptions?: AxiosRequestConfigExtended
+  queryParams?: TQueryParamsInput
+  /**
+   * Serialise this mutation with others sharing the same scope: queued
+   * mutations run one at a time in submission order (TanStack `scope`).
+   * `true` derives the scope id from the operation's resolved path;
+   * a string is used as the scope id verbatim.
+   *
+   * When path parameters are deferred to mutate-time, `true` falls back to
+   * the path template (e.g. `serialize:PATCH:/pets/{petId}`), serialising
+   * all mutations of that operation. For per-resource granularity with
+   * deferred params, supply path parameters at hook-time or use a string scope.
+   *
+   * An explicit `scope` option from the caller always takes precedence over
+   * `serialize`. A warning is emitted when both are set.
+   */
+  serialize?: boolean | string
+  /**
+   * Mutation key, used by `useIsMutating` / `useMutationState` and mutation defaults.
+   * Defaults to `[operationId]` (or `["METHOD /path"]` when the operation has no id);
+   * the default never includes path params.
+   */
+  mutationKey?: TMutationKey
+  /**
+   * Suppress the client-level `onError` policy for this call.
+   * `true` → always suppress; function → suppress when it returns `true`
+   * (e.g. only on 409). The promise rejects either way; this controls the
+   * global side-effect only.
+   *
+   * Note: the predicate is only evaluated for axios errors. A non-axios throw
+   * (e.g. synthesised by a request interceptor) cannot be selectively
+   * suppressed; use `skipGlobalError: true` to always suppress.
+   *
+   * The predicate parameter is narrowed to `AxiosError<TError>` when `TError`
+   * is supplied. With the default `TError = unknown` it is `AxiosError<unknown>`.
+   */
+  skipGlobalError?: boolean | ((error: AxiosError<TError>) => boolean)
+}
 
 // ============================================================================
 // Mutate function types

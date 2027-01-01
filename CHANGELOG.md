@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.3] - 2027-01-01
+
+### Changed
+
+- Internal restructuring only: the request, cache and error-policy logic no longer imports Vue or TanStack, and the Vue composables moved to `src/vue/`. Behaviour and public types are unchanged, with one exception: `createApiErrorCaches` now returns the `QueryCache` and `MutationCache` of `@tanstack/vue-query` (subclasses of the `@tanstack/query-core` ones it returned before), so the package no longer imports `@tanstack/query-core`, which it never declared as a dependency.
+
+### Added
+
+- Exported types `QueryClientLike`, `QueryOwnOptions` and `MutationOwnOptions`, the framework-independent building blocks of `EndpointConfig`, `QueryOptions` and `MutationOptions`.
+
 ## [0.30.2] - 2027-01-01
 
 ### Fixed

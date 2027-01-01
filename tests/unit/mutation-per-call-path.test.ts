@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { QueryClient } from '@tanstack/vue-query'
 import type { AxiosInstance } from 'axios'
-import { useEndpointMutation } from '@/openapi-mutation'
+import { useEndpointMutation } from '@/vue/mutation'
 import { HttpMethod } from '@/types'
 
 type Vars = { pathParams?: Record<string, string>; data?: unknown }
