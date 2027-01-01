@@ -104,7 +104,7 @@ api.debug() // Debug utility
 
 - `vue`: ^3.5.22 - Vue 3 composition API
 - `@tanstack/vue-query`: ^5.90.2 - Data fetching and caching
-- `axios`: ^1.12.2 - HTTP client
+- `axios`: ^1.22.0 - HTTP client
 
 **Runtime Dependencies**:
 

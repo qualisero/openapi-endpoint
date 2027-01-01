@@ -71,7 +71,7 @@
   "peerDependencies": {
     "@tanstack/react-query": ">=5.90",
     "@tanstack/vue-query": ">=5.90",
-    "axios": ">=1.12",
+    "axios": ">=1.22",
     "react": ">=18"
   },
   "peerDependenciesMeta": {

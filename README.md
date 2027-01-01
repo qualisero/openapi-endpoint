@@ -29,7 +29,7 @@ npm install @qualisero/sleeptight axios vue @tanstack/vue-query
 npm install @qualisero/sleeptight axios react @tanstack/react-query
 ```
 
-`@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies: install the pair your app uses. `vue` is not a declared peer: it comes with `@tanstack/vue-query`. Minimum versions: `axios` 1.12, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
+`@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies: install the pair your app uses. `vue` is not a declared peer: it comes with `@tanstack/vue-query`. Minimum versions: `axios` 1.22, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
 
 The package is ES module only. It requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 
