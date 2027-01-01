@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Type-level breaking:** `mutate()` and `mutateAsync()` require `data` when the OpenAPI operation marks its request body as required. `createPet.mutate()` and `createPet.mutate({})` no longer compile; pass `{ data }`. Runtime behaviour is unchanged.
+
+### Fixed
+
+- `data` is accepted (and optional) for an operation whose request body is not marked `required`. It was rejected before.
+
 ## [0.32.3] - 2027-01-01
 
 ### Changed
