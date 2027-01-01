@@ -60,6 +60,8 @@ function walkDir(dir, callback) {
 
     if (stat.isDirectory()) {
       walkDir(filePath, callback)
+    } else if (file === 'cli.js') {
+      // Its own imports already end in .js; the other import lines are templates of generated files.
     } else if (file.endsWith('.js') && !file.endsWith('.d.ts')) {
       callback(filePath)
     }

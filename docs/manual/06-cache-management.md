@@ -1,3 +1,7 @@
+---
+title: Cache Management
+---
+
 # Cache Management
 
 This guide covers cache management strategies with `@qualisero/sleeptight` and TanStack Query.

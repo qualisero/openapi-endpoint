@@ -206,6 +206,7 @@ export function defineContract(harness: Harness): void {
     it('fetches with and without queryParams', async () => {
       const t = setup()
       const query = t.mount(() => t.api.listPets.useLazyQuery())
+      expect(query.current().isEnabled).toBe(true)
 
       await expect(query.current().fetch()).resolves.toEqual({ url: '/pets' })
       await query.current().fetch({ queryParams: { limit: 1 } })
@@ -217,6 +218,7 @@ export function defineContract(harness: Harness): void {
     it('rejects on an unresolved path', async () => {
       const t = setup()
       const query = t.mount(() => t.api.getPet.useLazyQuery({ petId: undefined }))
+      expect(query.current().isEnabled).toBe(false)
 
       await expect(query.current().fetch()).rejects.toThrow('path parameters not resolved')
       expect(t.axios).not.toHaveBeenCalled()

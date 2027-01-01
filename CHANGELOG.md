@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.2] - 2027-01-01
+
+### Fixed
+
+- `useLazyQuery`: `isEnabled` was always `false`. It is now `true` when the path parameters are resolved, which is what the manual already described: `fetch()` can run.
+- `useLazyQuery`: a retry of `fetch()` requests the path the call started with. Before, path parameters that changed between attempts made the retry request the new path and cache it under the old key.
+- The published CLI wrote `./openapi-types.js` in three type-only imports of the generated files, unlike the other generated imports. All generated imports are now without a suffix, and the Next.js build test fails when the built CLI's output differs from the fixtures.
+- Vue manual: the examples no longer call `useMutation` inside an event handler or a `watch` callback (vue-query warns there and the observer is never disposed), and the upload examples pass strict null checks.
+
+### Changed
+
+- Documentation site: the manual pages are listed by title. Their addresses changed from `documents/01-getting-started.html` to `documents/Getting_Started.html`, and likewise for the other pages.
+- React guide: the minimum versions are now checked (React 18.2, `@tanstack/react-query` 5.90.1, `axios` 1.12.0), and the rerender behaviour of the hook result is listed under known limits.
+
 ## [0.32.1] - 2027-01-01
 
 ### Changed

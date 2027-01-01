@@ -1,3 +1,7 @@
+---
+title: File Uploads
+---
+
 # File Uploads
 
 This guide covers how to handle file uploads using `multipart/form-data` with `@qualisero/sleeptight`.
@@ -13,26 +17,29 @@ File uploads use the `multipart/form-data` content type, which allows sending bi
 
 ## Basic File Upload with FormData
 
+Call `useMutation` once, at the top level of `<script setup>` (or in `setup()`). Do not call it inside a handler or helper function: vue-query warns there, and the mutation is not cleaned up when the component unmounts. Values you only know at upload time, such as `userId`, go to `mutateAsync` as `pathParams`.
+
 ### Simple Single File Upload
 
 ```typescript
 import { api } from './api/init'
 
+const uploadMutation = api.uploadUserAvatar.useMutation()
+
 async function uploadAvatar(userId: string, file: File) {
   const formData = new FormData()
   formData.append('avatar', file)
 
-  const uploadMutation = api.uploadUserAvatar.useMutation({ userId })
-
   return uploadMutation.mutateAsync({
+    pathParams: { userId },
     data: formData,
   })
 }
 
 // Usage
-const fileInput = document.querySelector('input[type="file"]')
-const file = fileInput.files[0]
-await uploadAvatar('123', file)
+const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')
+const file = fileInput?.files?.[0]
+if (file) await uploadAvatar('123', file)
 ```
 
 ### File Upload with Additional Fields
@@ -40,14 +47,15 @@ await uploadAvatar('123', file)
 ```typescript
 import { api } from './api/init'
 
+const uploadMutation = api.uploadUserDocument.useMutation()
+
 async function uploadDocument(userId: string, file: File, description: string) {
   const formData = new FormData()
   formData.append('document', file)
   formData.append('description', description)
 
-  const uploadMutation = api.uploadUserDocument.useMutation({ userId })
-
   return uploadMutation.mutateAsync({
+    pathParams: { userId },
     data: formData,
   })
 }
@@ -68,6 +76,8 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const isUploading = ref(false)
 const uploadError = ref<string | null>(null)
 
+const uploadMutation = api.uploadUserAvatar.useMutation()
+
 const uploadAvatar = async (userId: string, file: File) => {
   isUploading.value = true
   uploadError.value = null
@@ -76,8 +86,8 @@ const uploadAvatar = async (userId: string, file: File) => {
     const formData = new FormData()
     formData.append('avatar', file)
 
-    const uploadMutation = api.uploadUserAvatar.useMutation({ userId })
     await uploadMutation.mutateAsync({
+      pathParams: { userId },
       data: formData,
     })
 
@@ -117,6 +127,16 @@ const file = ref<File | null>(null)
 const uploadProgress = ref(0)
 const isUploading = ref(false)
 
+const uploadMutation = api.uploadDocument.useMutation({
+  axiosOptions: {
+    onUploadProgress: (progressEvent) => {
+      if (progressEvent.total) {
+        uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+      }
+    },
+  },
+})
+
 const uploadFile = async () => {
   if (!file.value) return
 
@@ -127,16 +147,6 @@ const uploadFile = async () => {
     const formData = new FormData()
     formData.append('file', file.value)
 
-    const uploadMutation = api.uploadDocument.useMutation({
-      axiosOptions: {
-        onUploadProgress: (progressEvent) => {
-          if (progressEvent.total) {
-            uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-          }
-        },
-      },
-    })
-
     await uploadMutation.mutateAsync({ data: formData })
   } finally {
     isUploading.value = false
@@ -146,7 +156,7 @@ const uploadFile = async () => {
 
 <template>
   <div>
-    <input type="file" @change="(e) => (file = e.target.files[0])" />
+    <input type="file" @change="(e) => (file = (e.target as HTMLInputElement).files?.[0] ?? null)" />
     <button @click="uploadFile" :disabled="isUploading || !file">Upload</button>
 
     <div v-if="isUploading" class="progress-bar">
@@ -164,6 +174,8 @@ const uploadFile = async () => {
 ```typescript
 import { api } from './api/init'
 
+const uploadMutation = api.uploadUserFiles.useMutation()
+
 async function uploadMultipleFiles(userId: string, files: File[]) {
   const formData = new FormData()
 
@@ -173,17 +185,16 @@ async function uploadMultipleFiles(userId: string, files: File[]) {
     // formData.append('files', file)
   })
 
-  const uploadMutation = api.uploadUserFiles.useMutation({ userId })
-
   return uploadMutation.mutateAsync({
+    pathParams: { userId },
     data: formData,
   })
 }
 
 // Usage
-const fileInput = document.querySelector('input[type="file"][multiple]')
-const files = Array.from(fileInput.files)
-await uploadMultipleFiles('123', files)
+const fileInput = document.querySelector<HTMLInputElement>('input[type="file"][multiple]')
+const files = Array.from(fileInput?.files ?? [])
+if (files.length) await uploadMultipleFiles('123', files)
 ```
 
 ## Binary String Upload
@@ -193,10 +204,11 @@ Some APIs accept binary data as string instead of FormData:
 ```typescript
 import { api } from './api/init'
 
-async function uploadBinaryData(userId: string, binaryString: string) {
-  const uploadMutation = api.uploadUserAvatar.useMutation({ userId })
+const uploadMutation = api.uploadUserAvatar.useMutation()
 
+async function uploadBinaryData(userId: string, binaryString: string) {
   return uploadMutation.mutateAsync({
+    pathParams: { userId },
     data: {
       file: binaryString, // Binary data as string
     },
@@ -204,13 +216,16 @@ async function uploadBinaryData(userId: string, binaryString: string) {
 }
 
 // Convert File to binary string
-const file = fileInput.files[0]
-const reader = new FileReader()
-reader.onload = async () => {
-  const binaryString = reader.result as string
-  await uploadBinaryData('123', binaryString)
+const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')
+const file = fileInput?.files?.[0]
+if (file) {
+  const reader = new FileReader()
+  reader.onload = async () => {
+    const binaryString = reader.result as string
+    await uploadBinaryData('123', binaryString)
+  }
+  reader.readAsBinaryString(file)
 }
-reader.readAsBinaryString(file)
 ```
 
 ## File Upload with Cache Invalidation
@@ -220,27 +235,25 @@ import { api } from './api/init'
 
 const { data: userProfile } = api.getUserProfile.useQuery({ userId: '123' })
 
+const uploadMutation = api.uploadUserAvatar.useMutation(undefined, {
+  // Automatically invalidate related queries after upload
+  invalidateOperations: ['getUserProfile'],
+
+  onSuccess: (data) => {
+    console.log('Avatar uploaded:', data)
+    // userProfile will automatically refetch
+  },
+  onError: (error) => {
+    console.error('Upload failed:', error)
+  },
+})
+
 const uploadAvatar = async (userId: string, file: File) => {
   const formData = new FormData()
   formData.append('avatar', file)
 
-  const uploadMutation = api.uploadUserAvatar.useMutation(
-    { userId },
-    {
-      // Automatically invalidate related queries after upload
-      invalidateOperations: ['getUserProfile'],
-
-      onSuccess: (data) => {
-        console.log('Avatar uploaded:', data)
-        // userProfile will automatically refetch
-      },
-      onError: (error) => {
-        console.error('Upload failed:', error)
-      },
-    },
-  )
-
   return uploadMutation.mutateAsync({
+    pathParams: { userId },
     data: formData,
   })
 }
@@ -260,6 +273,16 @@ const error = ref<string | null>(null)
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/gif']
 const MAX_SIZE = 5 * 1024 * 1024 // 5MB
+
+const uploadMutation = api.uploadDocument.useMutation({
+  onSuccess: () => {
+    file.value = null
+    alert('Upload successful!')
+  },
+  onError: (err) => {
+    error.value = err instanceof Error ? err.message : 'Upload failed'
+  },
+})
 
 const handleFileSelect = (e: Event) => {
   const selectedFile = (e.target as HTMLInputElement).files?.[0]
@@ -287,16 +310,6 @@ const uploadFile = async () => {
   const formData = new FormData()
   formData.append('file', file.value)
 
-  const uploadMutation = api.uploadDocument.useMutation({
-    onSuccess: () => {
-      file.value = null
-      alert('Upload successful!')
-    },
-    onError: (err) => {
-      error.value = err instanceof Error ? err.message : 'Upload failed'
-    },
-  })
-
   await uploadMutation.mutateAsync({ data: formData })
 }
 </script>
@@ -321,6 +334,20 @@ import { api } from './api/init'
 const file = ref<File | null>(null)
 const previewUrl = ref<string | null>(null)
 
+const uploadMutation = api.uploadUserAvatar.useMutation(
+  { userId: '123' },
+  {
+    onSuccess: () => {
+      // Cleanup preview
+      if (previewUrl.value) {
+        URL.revokeObjectURL(previewUrl.value)
+        previewUrl.value = null
+      }
+      file.value = null
+    },
+  },
+)
+
 const handleFileSelect = (e: Event) => {
   const selectedFile = (e.target as HTMLInputElement).files?.[0]
   if (!selectedFile) return
@@ -336,20 +363,6 @@ const uploadFile = async () => {
 
   const formData = new FormData()
   formData.append('avatar', file.value)
-
-  const uploadMutation = api.uploadUserAvatar.useMutation(
-    { userId: '123' },
-    {
-      onSuccess: () => {
-        // Cleanup preview
-        if (previewUrl.value) {
-          URL.revokeObjectURL(previewUrl.value)
-          previewUrl.value = null
-        }
-        file.value = null
-      },
-    },
-  )
 
   await uploadMutation.mutateAsync({ data: formData })
 }

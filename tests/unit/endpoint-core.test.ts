@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { AxiosInstance, AxiosResponse } from 'axios'
 import { createMutationHandlers, serializeScopeId } from '@/endpoint-mutation'
+import { lazyFetch } from '@/endpoint-query'
 import { resolveOperation } from '@/openapi-utils'
 import { HttpMethod, type EndpointConfig, type QueryClientLike } from '@/types'
 
@@ -108,5 +109,32 @@ describe('serializeScopeId', () => {
 
   it('keeps the placeholder of a deferred path param', () => {
     expect(serializeScopeId(config, true, {})).toBe('serialize:PATCH:/pets/{petId}')
+  })
+})
+
+describe('lazyFetch', () => {
+  it('requests the path it was called with when the path changes before the request is sent', async () => {
+    const t = setup()
+    const axios = vi.fn(async (request: { url: string }) => ({ data: request.url }))
+    const config: EndpointConfig = {
+      axios: axios as unknown as AxiosInstance,
+      path: '/pets/{petId}',
+      method: HttpMethod.GET,
+    }
+    let path = '/pets/1'
+    const operation = {
+      isResolved: true,
+      get resolvedPath() {
+        return path
+      },
+    }
+    // Stands for a retry: the query function runs after the path parameters changed.
+    t.client.fetchQuery.mockImplementation(async (options: { queryFn: () => Promise<unknown> }) => {
+      path = '/pets/2'
+      return options.queryFn()
+    })
+
+    await expect(lazyFetch(t.client, config, operation, {})).resolves.toBe('/pets/1')
+    expect(t.client.fetchQuery.mock.calls[0][0].queryKey).toEqual(['pets', '1'])
   })
 })
