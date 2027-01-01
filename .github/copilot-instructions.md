@@ -2,6 +2,12 @@
 
 ## Project Overview
 
+Sleeptight ensures your REST API is tightly coupled to your frontend (Vue/React).
+
+- Your OpenAPI spec is the source of truth: the typed client is generated from it.
+- TanStack Query composables (Vue) and hooks (React) over axios, one per operation.
+- API changes become compile errors; mutations keep the query cache current.
+
 This is a TypeScript library that provides type-safe OpenAPI integration for TanStack Query in Vue and React. The package enables developers to generate TypeScript types and operation definitions from OpenAPI specifications and use them with Vue or React and TanStack Query. Entries: `.` (framework-free core), `./vue`, `./react`.
 
 ### Key Features

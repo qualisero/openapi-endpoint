@@ -1759,6 +1759,8 @@ async function generateApiClientFile(
 
 function printUsage(): void {
   console.log(`
+Sleeptight generates a typed TanStack Query + axios client (Vue or React) from your OpenAPI spec.
+
 Usage: npx @qualisero/sleeptight <openapi-input> <output-directory> [options]
        npx @qualisero/sleeptight   (no args: discovers sleeptight.config.json in cwd)
 

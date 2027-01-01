@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.3] - 2027-01-01
+
+### Changed
+
+- Documentation only: a high-level summary of the package opens the README, the Getting Started guide, the npm description and the CLI help. The documentation site now opens on the README.
+
 ## [0.32.2] - 2027-01-01
 
 ### Fixed
