@@ -1,89 +1,12 @@
 import { computed, shallowRef, watch, toValue, type ComputedRef, type ShallowRef } from 'vue'
 import type { MaybeRefOrGetter } from '@vue/reactivity'
-import { useQuery, type UseQueryReturnType, type QueryClient } from '@tanstack/vue-query'
-import { isAxiosError, type AxiosError } from 'axios'
+import { useQuery, type UseQueryReturnType } from '@tanstack/vue-query'
+import type { AxiosError } from 'axios'
 
-import { type LazyQueryFetchOptions, type AxiosRequestConfigExtended, isQueryMethod } from '../types'
+import type { LazyQueryFetchOptions } from '../types'
 import type { EndpointConfig, QueryOptions } from './types'
-import { generateQueryKey } from '../openapi-utils'
+import { assertQueryMethod, buildQueryFn, lazyFetch, QUERY_DEFAULTS } from '../endpoint-query'
 import { normalizeParamsOptions, stampReactiveErrorPolicyMeta, useResolvedOperation } from './helpers'
-
-/**
- * No-retry policy for 4xx HTTP errors. Extracted so both `useEndpointQuery`
- * and the lazy `fetch()` call share identical retry behaviour.
- *
- * @internal
- */
-function no4xxRetry(_failureCount: number, error: Error): boolean {
-  if (isAxiosError(error) && error.response && error.response.status >= 400 && error.response.status < 500) {
-    return false
-  }
-  return _failureCount < 3
-}
-
-/**
- * Private helper: build the query function for useEndpointQuery and useEndpointLazyQuery.
- * Extracted to avoid duplicating axios call logic and error handling.
- *
- * TanStack's `signal` is forwarded to axios so cancelled queries abort the
- * network request instead of only being discarded client-side. A caller-
- * supplied `axiosOptions.signal` (call-time, then hook-time) takes priority.
- * @internal
- */
-function buildQueryFn<TResponse>(
-  config: EndpointConfig,
-  getResolvedPath: () => string,
-  getQueryParams: () => Record<string, unknown>,
-  hookAxiosOptions?: AxiosRequestConfigExtended,
-  callAxiosOptions?: AxiosRequestConfigExtended,
-  errorHandler?: (error: AxiosError) => TResponse | void | Promise<TResponse | void>,
-  headersSink?: ShallowRef<Record<string, string>>,
-): (context?: { signal?: AbortSignal }) => Promise<TResponse> {
-  return async ({ signal }: { signal?: AbortSignal } = {}) => {
-    try {
-      const response = await config.axios({
-        method: config.method.toLowerCase(),
-        url: getResolvedPath(),
-        ...hookAxiosOptions,
-        ...callAxiosOptions,
-        signal: callAxiosOptions?.signal ?? hookAxiosOptions?.signal ?? signal,
-        params: {
-          ...(hookAxiosOptions?.params || {}),
-          ...(callAxiosOptions?.params || {}),
-          ...getQueryParams(),
-        },
-        headers: {
-          ...(hookAxiosOptions?.headers || {}),
-          ...(callAxiosOptions?.headers || {}),
-        },
-      })
-      if (headersSink) {
-        const raw = response.headers
-        if (raw && typeof raw === 'object') {
-          const plain: Record<string, string> = {}
-          for (const [k, v] of Object.entries(raw)) {
-            if (v != null) plain[k] = String(v)
-          }
-          headersSink.value = plain
-        } else {
-          headersSink.value = {}
-        }
-      }
-      return response.data
-    } catch (error: unknown) {
-      if (errorHandler && isAxiosError(error)) {
-        const result = await errorHandler(error)
-        if (result !== undefined) return result
-        // TanStack Query v5 throws when a query function returns `undefined`.
-        // Returning null preserves the "swallow" semantics (the query resolves
-        // without data) while satisfying TanStack's non-undefined requirement.
-        // @deprecated path — callers should migrate to createApiErrorCaches.
-        return null as unknown as TResponse
-      }
-      throw error
-    }
-  }
-}
 
 /**
  * Return type of `useEndpointQuery` (the `useQuery` composable on a generated namespace).
@@ -183,12 +106,7 @@ export function useEndpointQuery<
   pathParams?: MaybeRefOrGetter<Record<string, string | number | undefined> | null | undefined>,
   options?: QueryOptions<TResponse, TQueryParams, TError>,
 ): QueryReturn<TResponse, TPathParams, TError> {
-  if (!isQueryMethod(config.method)) {
-    throw new Error(
-      `Operation at '${config.path}' uses method ${config.method} and cannot be used with useQuery(). ` +
-        `Use useMutation() for POST/PUT/PATCH/DELETE operations.`,
-    )
-  }
+  assertQueryMethod(config)
 
   const { pathParams: resolvedPathParamsInput, options: resolvedOptions } = normalizeParamsOptions<
     Record<string, string | number | undefined>,
@@ -231,11 +149,12 @@ export function useEndpointQuery<
       axiosOptions,
       undefined,
       errorHandler,
-      responseHeaders,
+      (headers) => {
+        responseHeaders.value = headers
+      },
     ),
     enabled: isEnabled,
-    staleTime: 1000 * 60,
-    retry: no4xxRetry,
+    ...QUERY_DEFAULTS,
     meta,
     ...useQueryOptions,
   } as unknown as Parameters<typeof useQuery>[0]
@@ -305,12 +224,7 @@ export function useEndpointLazyQuery<
   pathParams?: MaybeRefOrGetter<Record<string, string | number | undefined> | null | undefined>,
   options?: Omit<QueryOptions<TResponse, TQueryParams, TError>, 'queryParams' | 'onLoad' | 'enabled'>,
 ): LazyQueryReturn<TResponse, TPathParams, TQueryParams, TError> {
-  if (!isQueryMethod(config.method)) {
-    throw new Error(
-      `Operation at '${config.path}' uses method ${config.method} and cannot be used with useLazyQuery(). ` +
-        `Use useMutation() for POST/PUT/PATCH/DELETE operations.`,
-    )
-  }
+  assertQueryMethod(config, 'useLazyQuery')
 
   const { pathParams: resolvedPathParamsInput } = normalizeParamsOptions<
     Record<string, string | number | undefined>,
@@ -354,35 +268,25 @@ export function useEndpointLazyQuery<
 
   const responseHeaders = shallowRef<Record<string, string>>({})
 
-  const fetch = async (fetchOptions?: LazyQueryFetchOptions<TQueryParams>): Promise<TResponse> => {
-    if (!isResolved.value) {
-      throw new Error(
-        `Cannot fetch '${config.path}': path parameters not resolved. ` + `Resolved path: '${resolvedPath.value}'`,
-      )
-    }
-
-    const qParams = fetchOptions?.queryParams
-    const fetchQueryKey: (string | TQueryParams)[] =
-      qParams && Object.keys(qParams).length > 0
-        ? [...generateQueryKey(resolvedPath.value), qParams]
-        : generateQueryKey(resolvedPath.value)
-
-    return (config.queryClient as QueryClient).fetchQuery({
-      queryKey: fetchQueryKey,
-      queryFn: buildQueryFn<TResponse>(
-        config,
-        () => resolvedPath.value,
-        () => (qParams ?? {}) as Record<string, unknown>,
-        axiosOptions,
-        fetchOptions?.axiosOptions,
-        errorHandler,
-        responseHeaders,
-      ),
-      staleTime: useQueryOptions?.staleTime ?? Infinity,
-      retry: no4xxRetry,
-      meta,
-    })
-  }
+  const fetch = (fetchOptions?: LazyQueryFetchOptions<TQueryParams>): Promise<TResponse> =>
+    lazyFetch<TResponse, TQueryParams>(
+      config.queryClient,
+      config,
+      // Getters, not values: a retry reads the path current at request time, as before the extraction.
+      {
+        get resolvedPath() {
+          return resolvedPath.value
+        },
+        get isResolved() {
+          return isResolved.value
+        },
+      },
+      { axiosOptions, errorHandler, meta, staleTime: useQueryOptions?.staleTime as number | undefined },
+      fetchOptions,
+      (headers) => {
+        responseHeaders.value = headers
+      },
+    )
 
   return {
     data: query.data,
