@@ -24,3 +24,8 @@ AGENTS.md
 .pi-subagents/
 .pi/
 
+
+# Next.js build test app (scripts/test-next.js)
+tests/next-app/.next
+tests/next-app/next-env.d.ts
+tests/next-app/lib/generated
