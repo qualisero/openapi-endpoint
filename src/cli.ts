@@ -1,5 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
+import { createRequire } from 'module'
 import * as prettier from 'prettier'
 import typescriptPlugin from 'prettier/plugins/typescript'
 import estreePlugin from 'prettier/plugins/estree'
@@ -38,7 +39,10 @@ interface ResolvedOptions {
   enumCase: EnumCase
   emitValueSchemasMode: 'request' | 'all' | null
   defaultNonNullable: boolean
+  framework?: Framework
 }
+
+type Framework = 'vue' | 'react'
 
 const DEFAULT_OPTIONS: ResolvedOptions = {
   excludePrefix: '_deprecated',
@@ -67,6 +71,8 @@ interface CodegenConfigOptions {
   /** Prefix of operationIds to exclude. Use JSON `false` to disable prefix exclusion; omit for the default ('_deprecated'). */
   excludePrefix?: string | false
   emitValueSchemas?: 'request' | 'all' | false
+  /** Target framework; omit to detect it from the TanStack adapter resolvable from the output directory. */
+  framework?: Framework
 }
 
 interface CodegenConfigSpec extends CodegenConfigOptions {
@@ -1815,6 +1821,9 @@ Options:
                                 Only sound for responses ("the server fills the default"). For request bodies,
                                 defaultNonNullable:true makes PATCH group fields non-optional, which is incorrect.
                                 Pass 'false' to opt in to the future default: schema-declared optionality is kept.
+  --framework vue|react         Target framework (default: detected from whichever of @tanstack/vue-query or
+                                @tanstack/react-query resolves from the output directory; codegen fails if
+                                neither or both do). In config-file mode, set "framework" instead.
   --help, -h                    Show this help message
 
 Examples:
@@ -1826,6 +1835,7 @@ Examples:
   npx @qualisero/openapi-endpoint ./api.json ./src/gen --enum-case const
   npx @qualisero/openapi-endpoint ./api.json ./src/gen --emit-value-schemas
   npx @qualisero/openapi-endpoint ./api.json ./src/gen --emit-value-schemas all
+  npx @qualisero/openapi-endpoint ./api.json ./src/gen --framework react
 
 This command will generate:
   - openapi-types.ts        (TypeScript types from OpenAPI spec)
@@ -2562,7 +2572,37 @@ function mergeConfigOptions(base: ResolvedOptions, overrides: CodegenConfigOptio
   if (overrides.emitValueSchemas !== undefined) {
     result.emitValueSchemasMode = overrides.emitValueSchemas === false ? null : overrides.emitValueSchemas
   }
+  if (overrides.framework !== undefined) result.framework = overrides.framework
   return result
+}
+
+/** Frameworks whose TanStack adapter resolves from `outDir`, i.e. what the generated files' imports will see. */
+export function detectFramework(outDir: string): Framework[] {
+  // createRequire needs an absolute path; neither the file nor the directory has to exist.
+  const require = createRequire(path.resolve(outDir, 'noop.js'))
+  return (['vue', 'react'] as const).filter((framework) => {
+    try {
+      require.resolve(`@tanstack/${framework}-query/package.json`)
+      return true
+    } catch {
+      return false
+    }
+  })
+}
+
+/** Explicit value, else the single detected adapter, else throw. */
+function resolveFramework(
+  explicit: Framework | undefined,
+  outDir: string,
+): { framework: Framework; reason: 'explicit' | 'detected' } {
+  if (explicit !== undefined) return { framework: explicit, reason: 'explicit' }
+  const found = detectFramework(outDir)
+  if (found.length === 1) return { framework: found[0], reason: 'detected' }
+  throw new Error(
+    `Cannot detect the framework from ${outDir}: ${found.length === 0 ? 'none found' : 'both found'} ` +
+      `(@tanstack/vue-query, @tanstack/react-query). Pass --framework vue|react, ` +
+      `or set "framework" in openapi-codegen.config.json.`,
+  )
 }
 
 /**
@@ -2633,12 +2673,16 @@ function validateConfigOptions(obj: unknown, context: string): void {
       `${context}.emitValueSchemas: must be 'request', 'all', or false (got ${JSON.stringify(o.emitValueSchemas)})`,
     )
   }
+  if (o.framework !== undefined && o.framework !== 'vue' && o.framework !== 'react') {
+    throw new Error(`${context}.framework: must be 'vue' or 'react' (got ${JSON.stringify(o.framework)})`)
+  }
 }
 
 /**
  * Log the resolved options for a spec run.
  */
-function logOptions(opts: ResolvedOptions): void {
+function logOptions(opts: ResolvedOptions, frameworkReason: 'explicit' | 'detected'): void {
+  console.log(`✅ Framework: ${opts.framework} (${frameworkReason})`)
   if (opts.excludePrefix) {
     console.log(`🚫 Excluding operations with operationId prefix: '${opts.excludePrefix}'`)
   } else {
@@ -2697,15 +2741,25 @@ async function main(): Promise<void> {
     console.log(`📋 Loaded config: ${configPath} (${cfg.specs.length} spec(s))`)
     const sharedOpts = mergeConfigOptions(DEFAULT_OPTIONS, cfg.options ?? {})
 
-    for (let i = 0; i < cfg.specs.length; i++) {
-      const specEntry = cfg.specs[i]
+    // Resolve every spec's framework before generating any: one failure must write nothing.
+    const runs = cfg.specs.map((specEntry, i) => {
       const specOpts = mergeConfigOptions(sharedOpts, specEntry)
       const inputPath = path.resolve(path.dirname(configPath), specEntry.input)
       const outputDir = path.resolve(path.dirname(configPath), specEntry.output)
-      console.log(`\n▶ Spec ${i + 1}/${cfg.specs.length}: ${specEntry.input} → ${specEntry.output}`)
-      logOptions(specOpts)
       try {
-        await generateForSpec(inputPath, outputDir, specOpts)
+        const { framework, reason } = resolveFramework(specOpts.framework, outputDir)
+        return { specEntry, inputPath, outputDir, opts: { ...specOpts, framework }, reason }
+      } catch (err) {
+        console.error(`❌ Error in spec ${i + 1}:`, err instanceof Error ? err.message : err)
+        process.exit(1)
+      }
+    })
+
+    for (const [i, { specEntry, inputPath, outputDir, opts, reason }] of runs.entries()) {
+      console.log(`\n▶ Spec ${i + 1}/${cfg.specs.length}: ${specEntry.input} → ${specEntry.output}`)
+      logOptions(opts, reason)
+      try {
+        await generateForSpec(inputPath, outputDir, opts)
       } catch (err) {
         console.error(`❌ Error generating spec ${i + 1}:`, err instanceof Error ? err.message : err)
         process.exit(1)
@@ -2731,6 +2785,7 @@ async function main(): Promise<void> {
   let enumCase: EnumCase = DEFAULT_OPTIONS.enumCase
   let emitValueSchemasMode: 'request' | 'all' | null = DEFAULT_OPTIONS.emitValueSchemasMode
   let defaultNonNullable: boolean = DEFAULT_OPTIONS.defaultNonNullable
+  let explicitFramework: Framework | undefined
 
   for (let i = 0; i < optionArgs.length; i++) {
     if (optionArgs[i] === '--exclude-prefix') {
@@ -2801,6 +2856,15 @@ async function main(): Promise<void> {
         printUsage()
         process.exit(1)
       }
+    } else if (optionArgs[i] === '--framework') {
+      const value = optionArgs[i + 1]
+      if (value !== 'vue' && value !== 'react') {
+        console.error(`❌ Error: --framework must be 'vue' or 'react', got: ${JSON.stringify(value ?? null)}`)
+        printUsage()
+        process.exit(1)
+      }
+      explicitFramework = value
+      i++ // Skip next arg since we consumed it
     } else {
       console.error(`❌ Error: Unknown option: ${JSON.stringify(optionArgs[i])}`)
       printUsage()
@@ -2808,10 +2872,17 @@ async function main(): Promise<void> {
     }
   }
 
-  const opts: ResolvedOptions = { excludePrefix, useStrictResponse, enumCase, emitValueSchemasMode, defaultNonNullable }
-  logOptions(opts)
-
   try {
+    const { framework, reason } = resolveFramework(explicitFramework, outputDir)
+    const opts: ResolvedOptions = {
+      excludePrefix,
+      useStrictResponse,
+      enumCase,
+      emitValueSchemasMode,
+      defaultNonNullable,
+      framework,
+    }
+    logOptions(opts, reason)
     await generateForSpec(openapiInput, outputDir, opts)
     console.log('🎉 Code generation completed successfully!')
   } catch (error) {

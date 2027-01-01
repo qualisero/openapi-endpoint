@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
 import { spawnSync } from 'child_process'
-import { buildSync } from 'esbuild'
+import { runCli } from '../helpers/run-cli'
 
 describe('CLI Integration Tests', () => {
   const testOutputDir = '/tmp/openapi-test-output'
@@ -271,15 +271,6 @@ describe('CLI Integration Tests', () => {
 // depend on a pre-existing dist/ directory (which is gitignored and absent in CI).
 // ────────────────────────────────────────────────────────────────────────────
 
-/** esbuild options shared across all subprocess test suites. */
-const ESBUILD_DEFINE = {
-  // prettier (a direct CLI dependency) uses `import.meta.url` in its CJS wrapper to set up
-  // createRequire. When esbuild bundles to CJS, import.meta is an empty object and url is
-  // undefined, causing a crash. Defining it to any valid file URL lets prettier initialise;
-  // plugin loading still works because we pass plugins explicitly to prettier.format().
-  'import.meta.url': JSON.stringify('file:///tmp/openapi-codegen-bundle.js'),
-}
-
 /**
  * Extracts the member keys of a generated `export const <name> = { ... } as const` block,
  * in emitted order.
@@ -296,22 +287,11 @@ function enumMemberKeys(enumsContent: string, enumName: string): string[] {
 }
 
 describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
-  const CLI = path.join(os.tmpdir(), 'openapi-cli-test-bundle.js')
   const TOY_SPEC = path.join(process.cwd(), 'tests/fixtures/toy-openapi.json')
   const COLLISION_SPEC = path.join(process.cwd(), 'tests/fixtures/collision-openapi.json')
   const COLLISION_PASCAL_SPEC = path.join(process.cwd(), 'tests/fixtures/collision-pascal-openapi.json')
   const ENUM_ORDER_SPEC = path.join(process.cwd(), 'tests/fixtures/enum-order-openapi.json')
   const outDir = '/tmp/openapi-enum-case-test'
-
-  beforeAll(() => {
-    buildSync({
-      entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-      bundle: true,
-      platform: 'node',
-      outfile: CLI,
-      define: ESBUILD_DEFINE,
-    })
-  })
 
   beforeEach(() => {
     if (fs.existsSync(outDir)) {
@@ -326,7 +306,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('--enum-case const generates ALL_CAPS keys with unchanged values in api-enums.ts', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([TOY_SPEC, outDir, '--enum-case', 'const'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -347,7 +327,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('emits enum members in spec declaration order, not alphabetical order', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([TOY_SPEC, outDir, '--enum-case', 'const'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -362,7 +342,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('preserves spec order for semantically ordered enums and their aliases', () => {
-    const result = spawnSync('node', [CLI, ENUM_ORDER_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([ENUM_ORDER_SPEC, outDir, '--enum-case', 'const'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -379,7 +359,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('keeps enums with the same values in a different order separate', () => {
-    const result = spawnSync('node', [CLI, ENUM_ORDER_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([ENUM_ORDER_SPEC, outDir, '--enum-case', 'const'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -395,7 +375,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('--enum-case const generates ALL_CAPS keys in api-operations.ts enum consts', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([TOY_SPEC, outDir, '--enum-case', 'const'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -416,7 +396,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('collision spec exits non-zero under --enum-case const and writes no generated files', () => {
-    const result = spawnSync('node', [CLI, COLLISION_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([COLLISION_SPEC, outDir, '--enum-case', 'const'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -437,7 +417,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
   })
 
   it('explicit --enum-case pascal produces same pascal keys as omitting the flag', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir, '--enum-case', 'pascal'], {
+    const result = runCli([TOY_SPEC, outDir, '--enum-case', 'pascal'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -459,7 +439,7 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
 
   it('pascal collision spec exits non-zero without the flag and writes no generated files', () => {
     // "available" and "Available" both map to the pascal label "Available" → collision in default mode
-    const result = spawnSync('node', [CLI, COLLISION_PASCAL_SPEC, outDir], {
+    const result = runCli([COLLISION_PASCAL_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -486,19 +466,8 @@ describe('CLI --enum-case flag (real subprocess)', { timeout: 30_000 }, () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('CLI error-policy and typed-error output (real subprocess)', { timeout: 30_000 }, () => {
-  const CLI = path.join(os.tmpdir(), 'openapi-cli-test-bundle.js')
   const TOY_SPEC = path.join(process.cwd(), 'tests/fixtures/toy-openapi.json')
   const outDir = '/tmp/openapi-error-policy-out'
-
-  beforeAll(() => {
-    buildSync({
-      entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-      bundle: true,
-      platform: 'node',
-      outfile: CLI,
-      define: ESBUILD_DEFINE,
-    })
-  })
 
   beforeEach(() => {
     if (fs.existsSync(outDir)) {
@@ -513,7 +482,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
   })
 
   it('generated api-operations.ts includes ApiErrorData and ApiError type helpers', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir], {
+    const result = runCli([TOY_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -532,7 +501,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
   })
 
   it('generated api-client.ts helpers include ApiErrorData import and ErrorData threading', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir], {
+    const result = runCli([TOY_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -558,7 +527,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
 
   it('reserved-name Error schema is emitted as ErrorSchema in api-schemas.ts', () => {
     const ERROR_SPEC = path.join(process.cwd(), 'tests/fixtures/error-schema-openapi.json')
-    const result = spawnSync('node', [CLI, ERROR_SPEC, outDir], {
+    const result = runCli([ERROR_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -581,7 +550,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
 
   it('aborts with exit 1 and an explicit error when two schemas collide on the same exported alias', () => {
     const SCHEMA_COLLISION_SPEC = path.join(process.cwd(), 'tests/fixtures/schema-alias-collision-openapi.json')
-    const result = spawnSync('node', [CLI, SCHEMA_COLLISION_SPEC, outDir], {
+    const result = runCli([SCHEMA_COLLISION_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -603,7 +572,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
   })
 
   it('generated api-client.ts cfg literals include operationId for every operation', () => {
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir], {
+    const result = runCli([TOY_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -637,7 +606,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
 
   it('generated output type-checks cleanly under tsc --strict (no TS errors in generated files)', () => {
     // Generate from the toy spec.
-    const genResult = spawnSync('node', [CLI, TOY_SPEC, outDir], {
+    const genResult = runCli([TOY_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -702,7 +671,7 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
 
   it('generated files are byte-equal to tests/fixtures/ so hand-patched drift is detected', () => {
     // Generate from toy-openapi.json with default flags — same invocation that produced the fixtures.
-    const genResult = spawnSync('node', [CLI, TOY_SPEC, outDir], {
+    const genResult = runCli([TOY_SPEC, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -743,7 +712,6 @@ describe('CLI error-policy and typed-error output (real subprocess)', { timeout:
 // ──────────────────────────────────────────────────────────────────────────
 
 describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 }, () => {
-  const CLI = path.join(os.tmpdir(), 'openapi-cli-test-bundle.js')
   const outDir = '/tmp/openapi-default-non-nullable-test'
 
   // A minimal spec with one property that carries a 'default': the property is
@@ -787,13 +755,6 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
   const specPath = path.join(os.tmpdir(), 'openapi-default-non-nullable-spec.json')
 
   beforeAll(() => {
-    buildSync({
-      entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-      bundle: true,
-      platform: 'node',
-      outfile: CLI,
-      define: ESBUILD_DEFINE,
-    })
     fs.writeFileSync(specPath, JSON.stringify(FIXTURE_SPEC, null, 2))
   })
 
@@ -811,7 +772,7 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
 
   it('defaultNonNullable:true (default) makes a property with a default non-optional', () => {
     // Default flag behaviour: --default-non-nullable true (omitting the flag)
-    const result = spawnSync('node', [CLI, specPath, outDir], {
+    const result = runCli([specPath, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -827,7 +788,7 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
   })
 
   it('--default-non-nullable false keeps a property with a default optional', () => {
-    const result = spawnSync('node', [CLI, specPath, outDir, '--default-non-nullable', 'false'], {
+    const result = runCli([specPath, outDir, '--default-non-nullable', 'false'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -841,7 +802,7 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
   })
 
   it('--default-non-nullable true produces same output as default', () => {
-    const withTrue = spawnSync('node', [CLI, specPath, outDir, '--default-non-nullable', 'true'], {
+    const withTrue = runCli([specPath, outDir, '--default-non-nullable', 'true'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -850,7 +811,7 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
 
     if (fs.existsSync(outDir)) fs.rmSync(outDir, { recursive: true, force: true })
 
-    const withDefault = spawnSync('node', [CLI, specPath, outDir], {
+    const withDefault = runCli([specPath, outDir], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -861,7 +822,7 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
   })
 
   it('rejects invalid --default-non-nullable value and exits non-zero', () => {
-    const result = spawnSync('node', [CLI, specPath, outDir, '--default-non-nullable', 'yes'], {
+    const result = runCli([specPath, outDir, '--default-non-nullable', 'yes'], {
       encoding: 'utf8',
       timeout: 30_000,
     })
@@ -876,8 +837,6 @@ describe('CLI --default-non-nullable flag (real subprocess)', { timeout: 30_000 
 // Config-file mode tests (1e): openapi-codegen.config.json discovered in cwd
 // ───────────────────────────────────────────────────────────────────────────
 describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000 }, () => {
-  const CLI = path.join(os.tmpdir(), 'openapi-cli-test-bundle.js')
-
   // Two fixture specs to test multi-spec config.
   const TOY_SPEC = path.join(process.cwd(), 'tests/fixtures/toy-openapi.json')
   const WIDGET_SPEC = path.join(process.cwd(), 'tests/fixtures/value-schemas-openapi.json')
@@ -886,16 +845,6 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
   const outDir1 = path.join(configDir, 'out-toy')
   const outDir2 = path.join(configDir, 'out-widget')
   const configPath = path.join(configDir, 'openapi-codegen.config.json')
-
-  beforeAll(() => {
-    buildSync({
-      entryPoints: [path.join(process.cwd(), 'src/cli.ts')],
-      bundle: true,
-      platform: 'node',
-      outfile: CLI,
-      define: ESBUILD_DEFINE,
-    })
-  })
 
   beforeEach(() => {
     if (fs.existsSync(configDir)) {
@@ -914,11 +863,11 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     fs.writeFileSync(
       configPath,
       JSON.stringify({
-        options: { enumCase: 'Pascal' },
+        options: { enumCase: 'Pascal', framework: 'vue' },
         specs: [{ input: TOY_SPEC, output: outDir1 }],
       }),
     )
-    const result = spawnSync('node', [CLI], {
+    const result = runCli([], {
       cwd: configDir,
       encoding: 'utf8',
       timeout: 30_000,
@@ -931,7 +880,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
 
   it('no args and no config file prints help and exits 0', () => {
     // configDir has no config file yet (beforeEach only creates the dir)
-    const result = spawnSync('node', [CLI], {
+    const result = runCli([], {
       cwd: configDir,
       encoding: 'utf8',
       timeout: 30_000,
@@ -943,7 +892,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
 
   it('config-file run over 2 fixture specs produces both outputs', () => {
     const config = {
-      options: { enumCase: 'pascal' as const, defaultNonNullable: true },
+      options: { enumCase: 'pascal' as const, defaultNonNullable: true, framework: 'vue' },
       specs: [
         { input: TOY_SPEC, output: outDir1 },
         { input: WIDGET_SPEC, output: outDir2 },
@@ -951,7 +900,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     }
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2))
 
-    const result = spawnSync('node', [CLI], {
+    const result = runCli([], {
       cwd: configDir,
       encoding: 'utf8',
       timeout: 60_000,
@@ -989,7 +938,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     // This test verifies the positional-arg CLI path still honours its flags
     // (the config-file path and the CLI arg path are separate code paths).
     const outDir = path.join(configDir, 'out-cli-arg')
-    const result = spawnSync('node', [CLI, TOY_SPEC, outDir, '--enum-case', 'const'], {
+    const result = runCli([TOY_SPEC, outDir, '--enum-case', 'const'], {
       cwd: configDir,
       encoding: 'utf8',
       timeout: 30_000,
@@ -1004,7 +953,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
 
   it('per-spec option in config overrides shared option', () => {
     const config = {
-      options: { enumCase: 'pascal' as const },
+      options: { enumCase: 'pascal' as const, framework: 'vue' },
       specs: [
         // toy spec uses the shared pascal option (default)
         { input: TOY_SPEC, output: outDir1 },
@@ -1014,7 +963,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     }
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2))
 
-    const result = spawnSync('node', [CLI], {
+    const result = runCli([], {
       cwd: configDir,
       encoding: 'utf8',
       timeout: 60_000,
@@ -1035,7 +984,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     const lintTestDir = path.join(projRoot, `tests/fixtures/eslint-lint-clean-test-${Date.now()}`)
 
     const config = {
-      options: {},
+      options: { framework: 'vue' },
       specs: [{ input: TOY_SPEC, output: lintTestDir }],
     }
     const lintConfigDir = path.join(os.tmpdir(), `openapi-lint-cwd-${Date.now()}`)
@@ -1044,7 +993,7 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
     fs.writeFileSync(lintConfigPath, JSON.stringify(config, null, 2))
 
     try {
-      const genResult = spawnSync('node', [CLI], {
+      const genResult = runCli([], {
         cwd: lintConfigDir,
         encoding: 'utf8',
         timeout: 30_000,
@@ -1075,5 +1024,132 @@ describe('CLI config-file mode (openapi-codegen.config.json)', { timeout: 60_000
       if (fs.existsSync(lintTestDir)) fs.rmSync(lintTestDir, { recursive: true, force: true })
       if (fs.existsSync(lintConfigDir)) fs.rmSync(lintConfigDir, { recursive: true, force: true })
     }
+  })
+})
+
+// ────────────────────────────────────────────────────────────────────────────
+// --framework: explicit values and detection from the output directory
+// ────────────────────────────────────────────────────────────────────────────
+describe('CLI --framework (real subprocess)', { timeout: 60_000 }, () => {
+  const TOY_SPEC = path.join(process.cwd(), 'tests/fixtures/toy-openapi.json')
+  const tempDirs: string[] = []
+
+  /** Temp project whose node_modules holds a stub for each listed TanStack adapter. */
+  function project(...adapters: ('vue' | 'react')[]): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'openapi-framework-'))
+    tempDirs.push(dir)
+    for (const adapter of adapters) {
+      const pkgDir = path.join(dir, 'node_modules/@tanstack', `${adapter}-query`)
+      fs.mkdirSync(pkgDir, { recursive: true })
+      const pkg = { name: `@tanstack/${adapter}-query`, version: '0.0.0' }
+      fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify(pkg))
+    }
+    return dir
+  }
+
+  function writeConfig(config: object): string {
+    const dir = project()
+    fs.writeFileSync(path.join(dir, 'openapi-codegen.config.json'), JSON.stringify(config))
+    return dir
+  }
+
+  function detect(outDir: string) {
+    return runCli([TOY_SPEC, outDir], { detect: true })
+  }
+
+  afterAll(() => {
+    for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it.each(['angular', undefined])('rejects --framework %s and writes nothing', (value) => {
+    const outDir = path.join(project('vue'), 'out')
+    const result = runCli([TOY_SPEC, outDir, '--framework', ...(value ? [value] : [])])
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain("--framework must be 'vue' or 'react'")
+    expect(fs.existsSync(outDir)).toBe(false)
+  })
+
+  it('rejects an invalid framework in the config file and writes nothing', () => {
+    const outDir = path.join(project('vue'), 'out')
+    const result = runCli([], {
+      cwd: writeConfig({ specs: [{ input: TOY_SPEC, output: outDir, framework: 'angular' }] }),
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain("specs[0].framework: must be 'vue' or 'react'")
+    expect(fs.existsSync(outDir)).toBe(false)
+  })
+
+  it('accepts framework in config options and per spec, the spec value winning', () => {
+    const root = project()
+    const result = runCli([], {
+      cwd: writeConfig({
+        options: { framework: 'react' },
+        specs: [
+          { input: TOY_SPEC, output: path.join(root, 'a') },
+          { input: TOY_SPEC, output: path.join(root, 'b'), framework: 'vue' },
+        ],
+      }),
+    })
+
+    expect(result.status).toBe(0)
+    expect(result.stdout.match(/Framework: .*/g)).toEqual(['Framework: react (explicit)', 'Framework: vue (explicit)'])
+  })
+
+  it.each(['vue', 'react'] as const)('detects %s when it is the only adapter', (adapter) => {
+    const outDir = path.join(project(adapter), 'src/generated')
+    const result = detect(outDir)
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain(`Framework: ${adapter} (detected)`)
+    expect(fs.existsSync(path.join(outDir, 'api-client.ts'))).toBe(true)
+  })
+
+  it.each([
+    ['none found', []],
+    ['both found', ['vue', 'react']],
+  ] as const)('fails with "%s", shows both fixes and writes nothing', (message, adapters) => {
+    const outDir = path.join(project(...adapters), 'out')
+    const result = detect(outDir)
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(message)
+    expect(result.stderr).toContain('--framework vue|react')
+    expect(result.stderr).toContain('"framework" in openapi-codegen.config.json')
+    expect(fs.existsSync(outDir)).toBe(false)
+  })
+
+  it.each([[['vue']], [[]], [['vue', 'react']]] as const)(
+    'an explicit flag overrides detection (adapters: %j)',
+    (adapters) => {
+      const outDir = path.join(project(...adapters), 'out')
+      const result = runCli([TOY_SPEC, outDir, '--framework', 'react'])
+
+      expect(result.status).toBe(0)
+      expect(result.stdout).toContain('Framework: react (explicit)')
+    },
+  )
+
+  it('detects each config spec separately and writes nothing if any spec fails', () => {
+    const vueDir = project('vue')
+    const reactDir = project('react')
+    const specs = [
+      { input: TOY_SPEC, output: path.join(vueDir, 'out') },
+      { input: TOY_SPEC, output: path.join(reactDir, 'out') },
+    ]
+    const cwd = writeConfig({ specs })
+
+    const ok = runCli([], { cwd })
+    expect(ok.status).toBe(0)
+    expect(ok.stdout.match(/Framework: .*/g)).toEqual(['Framework: vue (detected)', 'Framework: react (detected)'])
+
+    for (const { output } of specs) fs.rmSync(output, { recursive: true })
+    fs.rmSync(path.join(reactDir, 'node_modules'), { recursive: true })
+
+    const failed = runCli([], { cwd })
+    expect(failed.status).toBe(1)
+    expect(failed.stderr).toContain('none found')
+    for (const { output } of specs) expect(fs.existsSync(output)).toBe(false)
   })
 })
