@@ -4,6 +4,12 @@ title: Getting Started
 
 # Getting Started
 
+**Sleeptight ensures your REST API is tightly coupled to your frontend (Vue/React).**
+
+- Your OpenAPI spec is the source of truth: the typed client is generated from it.
+- TanStack Query composables (Vue) and hooks (React) over axios, one per operation.
+- API changes become compile errors; mutations keep the query cache current.
+
 This guide will help you set up and start using `@qualisero/sleeptight` in your Vue project. For React, see the [React guide](./10-react.md).
 
 ## Prerequisites

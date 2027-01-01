@@ -1,11 +1,15 @@
 # sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.2)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.3)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
 
-Type-safe API composables for Vue and hooks for React, built on TanStack Query and axios. Generate a fully-typed API client from your OpenAPI specification.
+**Sleeptight ensures your REST API is tightly coupled to your frontend (Vue/React).**
+
+- Your OpenAPI spec is the source of truth: the typed client is generated from it.
+- TanStack Query composables (Vue) and hooks (React) over axios, one per operation.
+- API changes become compile errors; mutations keep the query cache current.
 
 The package has three entries:
 
@@ -622,7 +626,7 @@ For hand-rolled form rules or tables, `fieldsOf(requestSchemas.createPet, schema
 
 ## Documentation
 
-For detailed guides, see [docs/manual/](docs/manual/):
+For detailed guides, see the manual:
 
 - [Getting Started](docs/manual/01-getting-started.md)
 - [Queries](docs/manual/02-queries.md)
