@@ -1,6 +1,6 @@
 # sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.0)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.1)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
@@ -215,6 +215,8 @@ const { data, onLoad } = api.listPets.useQuery({
 const query = api.getPet.useQuery({ petId: '123' })
 query.onLoad((pet) => console.log('Pet:', pet.name))
 ```
+
+**Defaults:** `useQuery` uses a `staleTime` of one minute and does not retry a 4xx response (other errors are retried up to 3 times). An option passed to the hook wins over the `QueryClient`'s `defaultOptions.queries`, which wins over these library defaults. `useLazyQuery`'s `fetch()` uses `staleTime: Infinity` unless the hook sets it. See [Default Configuration](docs/manual/06-cache-management.md#default-configuration).
 
 **Request cancellation:** TanStack's `AbortSignal` is forwarded to axios, so a cancelled query (`queryClient.cancelQueries`, last observer unmounting mid-fetch, or a mutation on the same key) aborts the network request instead of only discarding the result. To drive cancellation yourself, pass `axiosOptions: { signal }`: an explicit signal takes priority over the TanStack one (call-time `fetch()` options win over hook-time options for `useLazyQuery`).
 

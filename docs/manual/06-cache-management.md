@@ -2,6 +2,8 @@
 
 This guide covers cache management strategies with `@qualisero/sleeptight` and TanStack Query.
 
+The examples use Vue. In React the calls are the same, with plain values instead of refs and no `.value` on the results: see the [React guide](./10-react.md).
+
 ## Automatic Cache Management
 
 By default, the library provides intelligent cache management for queries and mutations:

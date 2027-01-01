@@ -2,6 +2,8 @@
 
 This guide covers advanced Axios configuration options for queries and mutations, including authentication, request/response transformations, progress tracking, and custom properties.
 
+The examples use Vue. In React the calls are the same, with plain values instead of refs and no `.value` on the results: see the [React guide](./10-react.md).
+
 ## What is axiosOptions?
 
 The `axiosOptions` parameter in queries and mutations allows you to pass configuration options directly to the underlying Axios instance. This gives you full control over HTTP behavior while maintaining type safety and integration with TanStack Query.

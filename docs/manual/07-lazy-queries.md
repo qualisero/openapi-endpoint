@@ -2,6 +2,8 @@
 
 This guide covers the `useLazyQuery` hook — an alternative to `useQuery` that gives you full control over when queries execute.
 
+The examples use Vue. In React the calls are the same, with plain values instead of refs and no `.value` on the results: see the [React guide](./10-react.md).
+
 ## useLazyQuery vs useQuery
 
 The main difference between `useQuery` and `useLazyQuery` is **who controls execution**:

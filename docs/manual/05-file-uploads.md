@@ -2,6 +2,8 @@
 
 This guide covers how to handle file uploads using `multipart/form-data` with `@qualisero/sleeptight`.
 
+The examples use Vue. In React the calls are the same, with plain values instead of refs and no `.value` on the results: see the [React guide](./10-react.md).
+
 ## File Upload Overview
 
 File uploads use the `multipart/form-data` content type, which allows sending binary files along with other form data. This library supports both:

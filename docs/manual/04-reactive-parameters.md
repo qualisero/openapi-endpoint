@@ -2,6 +2,8 @@
 
 This guide covers how to use reactive parameters for queries and mutations with `@qualisero/sleeptight`.
 
+This page applies to Vue only. React takes plain values and reacts to them through rerenders: see the [React guide](./10-react.md).
+
 ## What are Reactive Parameters?
 
 Reactive parameters allow your API calls to automatically refetch when their dependencies change. This is powerful for:

@@ -20,7 +20,9 @@
     }
   },
   "typedocOptions": {
-    "entryPoints": ["./src/index.ts", "./src/vue/index.ts", "./src/react/index.ts", "./docs/manual/*.md"],
+    "entryPoints": ["./src/index.ts", "./src/vue/index.ts", "./src/react/index.ts"],
+    "projectDocuments": ["./docs/manual/*.md"],
+    "highlightLanguages": ["bash", "javascript", "json", "tsx", "typescript", "vue"],
     "out": "./docs/",
     "name": "Sleeptight Documentation",
     "hideGenerator": true,
