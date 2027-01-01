@@ -171,6 +171,8 @@ The result is TanStack's `useMutation` result, plus `isEnabled` and `pathParams`
 
 Cache updates, invalidation, `serialize`, `mutationKey`, `skipGlobalError` and `axiosOptions` behave as described in [Mutations](./03-mutations.md) and [Cache Management](./06-cache-management.md).
 
+File uploads work as in [File Uploads](./05-file-uploads.md): pass a `FormData` (or the typed object) as `data`. `urlFor()` on a query operation is the same generated function in both frameworks and takes plain values.
+
 ## Error policy
 
 `createApiErrorCaches` from `@qualisero/sleeptight/react` works as in [Global Error Policy](./09-error-policy.md):

@@ -2,6 +2,8 @@
 
 This guide covers how to use mutations for POST, PUT, PATCH, and DELETE operations with `@qualisero/sleeptight`.
 
+The examples use Vue. In React the calls are the same, with plain values instead of refs and no `.value` on the results: see the [React guide](./10-react.md).
+
 ## What is a Mutation?
 
 Mutations are used for creating, updating, or deleting data on your API. They wrap TanStack Query's `useMutation` composable with type safety based on your OpenAPI specification.

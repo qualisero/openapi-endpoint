@@ -3,6 +3,8 @@
 This guide covers `createApiErrorCaches` — the client-level hook for observing API errors once
 per logical failure, after all retries, without swallowing the rejection.
 
+The examples use Vue. In React, import `createApiErrorCaches` from `@qualisero/sleeptight/react` and `QueryClient` from `@tanstack/react-query`: see the [React guide](./10-react.md#error-policy).
+
 ## Why a client-level policy?
 
 The deprecated `errorHandler` option fires per retry attempt and silently swallows the rejection

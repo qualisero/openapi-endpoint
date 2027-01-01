@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.1] - 2027-01-01
+
+### Changed
+
+- Documentation only: the README states the query defaults and their precedence, the Vue manual pages say so and point to the React guide, the React guide covers file uploads and `urlFor()`, and the manual is now published on the documentation site.
+
 ## [0.32.0] - 2027-01-01
 
 ### Changed
