@@ -43,6 +43,10 @@ The existing CLI flags, the generated file names, `createApiClient(axios, queryC
 
 - The `@vue/reactivity` peer dependency.
 
+### Fixed
+
+- A mutation response is cached, and its queries invalidated, under the path params the request was sent with. Before, hook-time params that changed while the request was in flight moved the PUT or PATCH response to the new params' cache key.
+
 ## [0.30.3] - 2027-01-01
 
 ### Changed

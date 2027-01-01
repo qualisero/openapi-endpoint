@@ -65,6 +65,15 @@ export function warnSerializeConflict(
   }
 }
 
+type ResolvedCall = {
+  callPathParams: Record<string, string | number | undefined>
+  callQueryKey: unknown[]
+}
+
+// Hook params can change mid-request, so onSuccess reuses the sent call; module-scope because React
+// builds new handlers each render, so onSuccess may come from another instance than mutationFn.
+const calls = new WeakMap<object, ResolvedCall>()
+
 /**
  * The request and cache logic of a mutation. `getHook` returns the current
  * hook-time params; `vars.pathParams` of each call is merged over them.
@@ -87,7 +96,12 @@ export function createMutationHandlers<
       } as Record<string, string | number | undefined>,
       hook.queryParams,
     )
-    return { callPathParams: pathParams, callPath: resolvedPath, callQueryKey: queryKey }
+    return {
+      callPathParams: pathParams,
+      callPath: resolvedPath,
+      callQueryKey: queryKey,
+      hookQueryParams: hook.queryParams,
+    }
   }
 
   return {
@@ -99,7 +113,7 @@ export function createMutationHandlers<
       >
       const data = (vars as { data?: TRequest } | undefined)?.data
 
-      const { callPathParams, callPath, callQueryKey } = resolveCall(vars)
+      const { callPathParams, callPath, callQueryKey, hookQueryParams } = resolveCall(vars)
 
       if (!isPathResolved(callPath)) {
         return Promise.reject(
@@ -112,7 +126,7 @@ export function createMutationHandlers<
 
       await client.cancelQueries({ queryKey: callQueryKey, exact: false })
 
-      return config.axios({
+      const response = await config.axios({
         method: config.method.toLowerCase(),
         url: callPath,
         ...(data !== undefined && { data }),
@@ -120,7 +134,7 @@ export function createMutationHandlers<
         ...axiosOptionsFromMutate,
         params: {
           ...(options.axiosOptions?.params || {}),
-          ...(getHook().queryParams || {}),
+          ...(hookQueryParams || {}),
           ...(queryParamsFromMutate || {}),
         },
         headers: {
@@ -128,6 +142,8 @@ export function createMutationHandlers<
           ...(axiosOptionsFromMutate?.headers || {}),
         },
       })
+      if (response !== null && typeof response === 'object') calls.set(response, { callPathParams, callQueryKey })
+      return response
     },
     onSuccess: async (
       response: AxiosResponse<TResponse>,
@@ -140,7 +156,7 @@ export function createMutationHandlers<
         invalidateOperations: invalidateOperationsMutate,
         refetchEndpoints: refetchEndpointsMutate,
       } = (vars || {}) as MutationVars<TPathParams, TRequest, TQueryParams>
-      const { callPathParams, callQueryKey } = resolveCall(vars)
+      const { callPathParams, callQueryKey } = calls.get(response) ?? resolveCall(vars)
 
       // Update cache for PUT/PATCH.
       // An empty response body (e.g. 204 No Content) surfaces from axios as

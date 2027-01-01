@@ -241,6 +241,23 @@ export function defineContract(harness: Harness): void {
       expect(t.queryClient.getQueryData(['api', 'pet', '2'])).toEqual({ url: '/api/pet/2' })
     })
 
+    it('caches the response under the params the call was made with', async () => {
+      const t = setup()
+      let respond!: () => void
+      t.axios.mockImplementation(() => new Promise((resolve) => (respond = () => resolve({ data: { name: 'Rex' } }))))
+      const mutation = t.mount((p) => t.api.updatePet.useMutation(harness.input(() => ({ petId: p.id }))), { id: '1' })
+
+      const pending = mutation.current().mutateAsync({ data: {} })
+      await vi.waitFor(() => expect(t.axios).toHaveBeenCalled())
+      mutation.setProps({ id: '2' })
+      await settle()
+      respond()
+      await pending
+
+      expect(t.queryClient.getQueryData(['pets', '1'])).toEqual({ name: 'Rex' })
+      expect(t.queryClient.getQueryData(['pets', '2'])).toBeUndefined()
+    })
+
     it('does not invalidate the item after DELETE', async () => {
       const t = setup()
       t.seed(['pets', '1'])
