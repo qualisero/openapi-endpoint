@@ -279,6 +279,18 @@ export function defineContract(harness: Harness): void {
       expect(t.invalidated(['pets', { limit: 1 }])).toBe(true)
     })
 
+    it('refetches a mounted list once after a POST to the list path', async () => {
+      const t = setup()
+      const list = t.mount(() => t.api.listPets.useQuery())
+      await succeeded(list)
+      const mutation = t.mount(() => t.api.createPet.useMutation())
+
+      await mutation.current().mutateAsync({ data: { name: 'Rex' } })
+      await settle()
+
+      expect(t.axios.mock.calls.map(([r]) => r.method)).toEqual(['get', 'post', 'get'])
+    })
+
     it('invalidates invalidateOperations given as names or as a map', async () => {
       const t = setup()
       t.seed(['pets'], ['users', 'u1', 'pets'])

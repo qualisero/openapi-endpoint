@@ -45,14 +45,15 @@ describe('caller mutation callbacks', () => {
     })
 
     it('still invalidates the list path', async () => {
-      const spy = vi.spyOn(queryClient, 'invalidateQueries')
+      queryClient.setQueryData(['pets'], [])
+      queryClient.setQueryData(['pets', { limit: 1 }], [])
       mockAxios.mockResolvedValueOnce({ data: { id: '9', name: 'New' } })
       const mutation = run(() => api.createPet.useMutation({ onSuccess: () => {} }))
 
       await mutation.mutateAsync({ data: { name: 'New' } })
 
-      // Item-level (non-exact for POST) + list predicate invalidation
-      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
+      expect(queryClient.getQueryState(['pets'])?.isInvalidated).toBe(true)
+      expect(queryClient.getQueryState(['pets', { limit: 1 }])?.isInvalidated).toBe(true)
     })
 
     it('still runs invalidateOperations', async () => {

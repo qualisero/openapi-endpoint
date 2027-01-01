@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.2] - 2027-01-01
+
+### Fixed
+
+- A `POST` mutation whose list path is its own path (for example `POST /pets`) refetched a mounted list twice. It now refetches once.
+
 ## [0.31.1] - 2027-01-01
 
 ### Changed
