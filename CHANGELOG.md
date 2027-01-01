@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Migration
 
-1. Swap the package: `npm uninstall @qualisero/openapi-endpoint`, then `npm install @qualisero/sleeptight vue @tanstack/vue-query`. List `vue` and `@tanstack/vue-query` in your app's own `package.json`: they are optional peers now.
+1. Swap the package: `npm uninstall @qualisero/openapi-endpoint`, then `npm install @qualisero/sleeptight vue @tanstack/vue-query`. List `vue` and `@tanstack/vue-query` in your app's own `package.json`: the package no longer requires them.
 2. In hand-written code, replace `@qualisero/openapi-endpoint` with `@qualisero/sleeptight/vue` project-wide. The Vue entry re-exports the whole core, so every symbol of the old root is there.
 3. Rename `openapi-codegen.config.json` to `sleeptight.config.json`, if you have one. The content does not change.
 4. Regenerate with `npx @qualisero/sleeptight <spec> <outdir>` and update the script that runs the code generator. Pass `--framework vue` (or set `"framework": "vue"` in the config file) if detection fails: neither TanStack adapter resolves from the output directory, or both do.
@@ -34,7 +34,7 @@ The existing CLI flags, the generated file names, `createApiClient(axios, queryC
 - **Breaking:** the config file is now `sleeptight.config.json`. The CLI exits with an error if only `openapi-codegen.config.json` is present.
 - **Breaking:** the bin is renamed from `openapi-codegen` to `sleeptight`.
 - **Breaking:** the value of `ERROR_POLICY_META_KEY` changes from `'__openapiEndpoint'` to `'__sleeptight'`.
-- `vue`, `@tanstack/vue-query`, `react` and `@tanstack/react-query` are optional peer dependencies.
+- `@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies. `vue` is no longer a declared peer: with an optional `vue >=3.3` peer, npm 10 fails to install the package in a React app. The Vue adapter still needs Vue 3.3 or higher.
 - The second parameter of the generated `createApiClient` is optional and has no default value. Vue behaviour is the same: without it the hooks use `defaultQueryClient`.
 - The log prefix of library warnings is now `[sleeptight]`.
 - The generated `api-client.ts` imports `./api-operations` without a `.js` suffix: Turbopack (Next.js) cannot resolve the suffixed import to the `.ts` file.

@@ -25,7 +25,7 @@ npm install @qualisero/sleeptight axios vue @tanstack/vue-query
 npm install @qualisero/sleeptight axios react @tanstack/react-query
 ```
 
-The framework packages are optional peer dependencies: install the pair your app uses. Minimum versions: `axios` 1.12, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
+`@tanstack/vue-query`, `@tanstack/react-query` and `react` are optional peer dependencies: install the pair your app uses. `vue` is not a declared peer: it comes with `@tanstack/vue-query`. Minimum versions: `axios` 1.12, `vue` 3.3, `react` 18, `@tanstack/vue-query` and `@tanstack/react-query` 5.90.
 
 The package is ES module only. It requires Node.js 22.12 or later. The code generator runs with TypeScript 5.4 through 7, or with no `typescript` installed.
 
@@ -633,7 +633,7 @@ For detailed guides, see [docs/manual/](docs/manual/):
 
 `@qualisero/openapi-endpoint` is now `@qualisero/sleeptight`. For a Vue app:
 
-1. **Swap the package.** `vue` and `@tanstack/vue-query` are optional peer dependencies now, so list them in your app's own `package.json`:
+1. **Swap the package.** The package no longer requires `vue` and `@tanstack/vue-query`, so list them in your app's own `package.json`:
 
    ```bash
    npm uninstall @qualisero/openapi-endpoint
