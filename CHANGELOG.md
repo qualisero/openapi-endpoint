@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.2] - 2027-01-01
+
+### Fixed
+
+- Overlapping mutation calls on one hook with different `pathParams` given at mutate time each use their own URL and cache key. Previously both requests went to the last call's URL and both wrote the last call's cache entry.
+- A `listPath` with its own path parameters (e.g. `/users/{userId}/pets`) is now invalidated when those parameters are given at mutate time, not only at hook time.
+
 ## [0.30.1] - 2026-12-23
 
 ### Fixed
