@@ -118,7 +118,15 @@ export function useEndpointMutation<
   const handlers = createMutationHandlers<TResponse, TPathParams, TRequest, TQueryParams>(
     config.queryClient,
     config,
-    () => ({ pathParams: toValue(resolvedPathParamsInput), queryParams: resolvedQueryParams.value }),
+    // Getters: each field is read only when the core uses it, so a `pathParams` getter runs once per call.
+    () => ({
+      get pathParams() {
+        return toValue(resolvedPathParamsInput)
+      },
+      get queryParams() {
+        return resolvedQueryParams.value
+      },
+    }),
     { axiosOptions, dontInvalidate, dontUpdateCache, invalidateOperations, refetchEndpoints },
   )
 

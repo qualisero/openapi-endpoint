@@ -22,7 +22,11 @@ export type ReactiveOr<T> = T | Ref<T> | ComputedRef<T> | (() => T)
 export type ReactiveValue<T> = T | Ref<T> | ComputedRef<T>
 
 /**
- * Runtime configuration for a single endpoint, bound to the Vue Query `QueryClient`.
+ * Runtime configuration for a single endpoint. Passed directly to
+ * `useEndpointQuery` / `useEndpointMutation` by generated code.
+ *
+ * Created by the generated `createApiClient` factory and embedded per-operation
+ * in the generated `api-client.ts`.
  */
 // An interface, not an alias, so the public type stays open to declaration merging.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
