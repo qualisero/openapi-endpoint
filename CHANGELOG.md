@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.31.2] - 2027-01-01
+## [0.32.0] - 2027-01-01
+
+### Changed
+
+- **Query defaults set on the `QueryClient` now win over the library's.** The library's `staleTime` of one minute and its retry policy (no retry on a 4xx, up to 3 retries otherwise) apply only when `defaultOptions.queries` does not set that option. Before, they overrode the client: a client with `retry: false` still retried, and one with `staleTime: 0` still kept data fresh for a minute. An app whose client sets `staleTime` or `retry` will now refetch and retry as its client says; a client `retry` replaces the whole policy, so `retry: 3` also retries a 404. Pass the option to the hook to keep the old value for one query. `useLazyQuery` keeps `staleTime: Infinity` unless the hook sets it.
+- Vue: `defaultQueryClient` no longer sets a 5-minute `staleTime`. It never took effect, so the effective default stays one minute.
+- `QueryClientLike` gained `getDefaultOptions()`.
 
 ### Fixed
 
+- `axiosOptions.params` passed to `mutate()` / `mutateAsync()` were dropped. They are now merged like the hook-level ones.
+- Documentation: the examples of the manual and README are checked against the generated client. Several used call shapes that do not compile or that dropped their options.
 - A `POST` mutation whose list path is its own path (for example `POST /pets`) refetched a mounted list twice. It now refetches once.
 
 ## [0.31.1] - 2027-01-01

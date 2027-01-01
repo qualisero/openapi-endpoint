@@ -101,10 +101,19 @@ export function assertQueryMethod(config: EndpointConfig, hookName: 'useQuery' |
   }
 }
 
-/** @internal */
-export const QUERY_DEFAULTS = {
-  staleTime: 1000 * 60,
-  retry: no4xxRetry,
+/**
+ * The library's query defaults, each left out when the client's
+ * `defaultOptions.queries` sets that option: the client's default then applies.
+ *
+ * @internal
+ */
+export function queryDefaults(client: QueryClientLike): { staleTime?: number; retry?: typeof no4xxRetry } {
+  // shortcut: defaults set with setQueryDefaults(key) are not seen, read client.getQueryDefaults(key) if needed.
+  const set = client.getDefaultOptions().queries
+  return {
+    ...(set?.staleTime === undefined && { staleTime: 1000 * 60 }),
+    ...(set?.retry === undefined && { retry: no4xxRetry }),
+  }
 }
 
 /**
@@ -130,6 +139,7 @@ export async function lazyFetch<TResponse, TQueryParams extends Record<string, u
   }
 
   const qParams = fetchOptions?.queryParams
+  const { retry } = queryDefaults(client)
 
   return client.fetchQuery({
     queryKey: operationQueryKey(operation.resolvedPath, qParams),
@@ -143,7 +153,8 @@ export async function lazyFetch<TResponse, TQueryParams extends Record<string, u
       onHeaders,
     ),
     staleTime: hookOptions.staleTime ?? Infinity,
-    retry: QUERY_DEFAULTS.retry,
+    // No `retry: undefined` here: an explicit undefined would hide the client's default.
+    ...(retry && { retry }),
     meta: hookOptions.meta,
   })
 }

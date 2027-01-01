@@ -1,6 +1,6 @@
 # sleeptight
 
-[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.31.2)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
+[![npm version](https://badge.fury.io/js/@qualisero%2Fsleeptight.svg?v=0.32.0)](https://badge.fury.io/js/@qualisero%2Fsleeptight)
 [![CI](https://github.com/qualisero/sleeptight/workflows/CI/badge.svg?refresh=20270101)](https://github.com/qualisero/sleeptight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Documentation](https://img.shields.io/badge/docs-online-brightgreen.svg)](https://qualisero.github.io/sleeptight/)
@@ -656,6 +656,8 @@ For detailed guides, see [docs/manual/](docs/manual/):
 
 5. **Rename the command**, if a script calls the bin directly: `openapi-codegen` becomes `sleeptight`.
 6. **Replace the literal** `'__openapiEndpoint'`, if your code reads the error-policy stamp from `meta` by that string: the value of `ERROR_POLICY_META_KEY` is now `'__sleeptight'`. Code that uses the constant needs no change.
+
+7. **Check your `QueryClient` defaults**, if it sets `staleTime` or `retry` in `defaultOptions.queries`: since 0.32.0 they apply to the generated hooks. Before, the library's own defaults (one minute, no retry on 4xx) overrode them. See [Default Configuration](./docs/manual/06-cache-management.md#default-configuration).
 
 The existing CLI flags, the generated file names, `createApiClient(axios, queryClient)` and the hook calls do not change.
 

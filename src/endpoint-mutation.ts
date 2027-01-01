@@ -134,6 +134,7 @@ export function createMutationHandlers<
         ...axiosOptionsFromMutate,
         params: {
           ...(options.axiosOptions?.params || {}),
+          ...(axiosOptionsFromMutate?.params || {}),
           ...(hookQueryParams || {}),
           ...(queryParamsFromMutate || {}),
         },

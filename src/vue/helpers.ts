@@ -9,14 +9,10 @@ import type { ApiErrorPolicyOptions, EndpointConfig, QueryClientLike } from '../
 null as unknown as QueryClient satisfies QueryClientLike
 
 /**
- * Default QueryClient with sensible defaults (5-minute stale time).
  * Used when no custom QueryClient is provided to the generated `createApiClient`.
+ * It sets no default options, so the library's query defaults apply.
  */
-export const defaultQueryClient: QueryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 1000 * 60 * 5 },
-  },
-})
+export const defaultQueryClient: QueryClient = new QueryClient()
 
 /**
  * `stampErrorPolicyMeta` for Vue options: `meta` may be a ref, and spreading a

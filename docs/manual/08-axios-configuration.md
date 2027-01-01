@@ -477,7 +477,8 @@ await createPet.mutateAsync({
 
 - Call-level options override hook-level options
 - Headers are merged (call-level headers override hook-level headers for same keys)
-- All other properties are completely replaced by call-level options
+- `params` are merged, later ones winning for the same keys: hook-level `axiosOptions.params`, call-level `axiosOptions.params`, then `queryParams` (for mutations: hook-level, then call-level)
+- Every other property set at call level replaces the hook-level value as a whole (nested objects are not merged). Hook-level properties not set at call level still apply
 
 ### Lazy Query Merging
 

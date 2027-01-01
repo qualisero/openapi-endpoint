@@ -106,7 +106,7 @@ The result is TanStack's `useQuery` result, plus:
 | `pathParams`      | The resolved path parameters                   |
 | `responseHeaders` | Headers of the last response this hook fetched |
 
-Because it is TanStack's result, `if (pets.isSuccess)` narrows `pets.data`. Defaults are a `staleTime` of one minute, and no retry on 4xx errors (up to three retries otherwise).
+Because it is TanStack's result, `if (pets.isSuccess)` narrows `pets.data`. Defaults are a `staleTime` of one minute, and no retry on 4xx errors (up to three retries otherwise). An option passed to the hook wins over the client's `defaultOptions.queries`, which wins over these defaults (see [Default Configuration](./06-cache-management.md#default-configuration)).
 
 ## Lazy queries
 
@@ -128,7 +128,7 @@ export function SearchButton() {
 ```
 
 - `fetch` keeps the same identity across renders and uses the path parameters of the latest render. It rejects when they are not resolved.
-- Results share the cache with `useQuery`. The default `staleTime` is `Infinity`.
+- Results share the cache with `useQuery`. `fetch` uses `staleTime: Infinity` unless the hook options set `staleTime` (the client's default does not apply), and retries like `useQuery`.
 - The hook returns `data`, `isPending`, `isSuccess`, `isError`, `error`, `isEnabled`, `pathParams`, `queryKey`, `responseHeaders` and `fetch`.
 - `data` and the state fields follow the query key without query parameters. After `fetch({ queryParams })`, read the value that `fetch` resolves to.
 - `isPending` is TanStack's: it is `true` until there is data, also before the first `fetch()`.

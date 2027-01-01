@@ -351,7 +351,7 @@ This is much simpler than the reactive pattern using `shouldLoad` refs — no re
 
 4. **Debounce frequent updates** - Use debounce for search inputs to avoid excessive requests
 
-5. **Mutations don't support reactive path params** - Create new mutation instances when path parameters need to change
+5. **Mutation path params can be reactive** - Pass a `computed()`, a getter or a ref; a change does not run the mutation
 
 ## What's Next?
 

@@ -6,16 +6,16 @@ This guide covers the `useLazyQuery` hook — an alternative to `useQuery` that 
 
 The main difference between `useQuery` and `useLazyQuery` is **who controls execution**:
 
-| Feature              | `useQuery`                | `useLazyQuery`                     |
-| -------------------- | ------------------------- | ---------------------------------- |
-| Execution            | Automatic (reactive)      | Manual (imperative)                |
-| Fire on mount        | Yes                       | No                                 |
-| Fire on param change | Yes                       | No                                 |
-| Fire via `refetch()` | Yes                       | No                                 |
-| Fire via `fetch()`   | No                        | Yes                                |
-| Params passed        | At hook time              | At `fetch()` time                  |
-| Default `staleTime`  | 1 minute                  | Infinity                           |
-| Best for             | Reactive UI, auto-refresh | User-triggered actions, pagination |
+| Feature              | `useQuery`                        | `useLazyQuery`                     |
+| -------------------- | --------------------------------- | ---------------------------------- |
+| Execution            | Automatic (reactive)              | Manual (imperative)                |
+| Fire on mount        | Yes                               | No                                 |
+| Fire on param change | Yes                               | No                                 |
+| Fire via `refetch()` | Yes                               | No                                 |
+| Fire via `fetch()`   | No                                | Yes                                |
+| Params passed        | At hook time                      | At `fetch()` time                  |
+| Default `staleTime`  | 1 minute, or the client's default | Infinity                           |
+| Best for             | Reactive UI, auto-refresh         | User-triggered actions, pagination |
 
 **Use `useQuery` when:**
 
@@ -103,7 +103,7 @@ Even though execution is manual, all the reactive state is available:
 ```typescript
 const query = api.listPets.useLazyQuery()
 
-// All reactive — updates after each fetch()
+// All reactive. They follow the query key without query parameters
 console.log(query.isPending.value) // true until there is data or an error
 console.log(query.isSuccess.value) // true after success
 console.log(query.isError.value) // true after error
@@ -111,9 +111,11 @@ console.log(query.error.value) // Error object if failed
 console.log(query.data.value) // Fetched data (undefined initially)
 ```
 
+After `fetch({ queryParams })`, these fields do not update. Read the value that `fetch()` resolves to; it is cached under the key that includes the query parameters.
+
 ## Cache Behavior
 
-`useLazyQuery` uses `staleTime: Infinity` by default, meaning:
+`fetch()` uses `staleTime: Infinity` unless you pass `staleTime` in the hook options; the client's default `staleTime` does not apply to it. Retries follow the [same rule as `useQuery`](./06-cache-management.md#default-configuration). With `staleTime: Infinity`:
 
 - First `fetch()` always executes
 - Subsequent `fetch()` with **same params** uses cached data (no new request)
@@ -141,10 +143,10 @@ const { data: pets } = api.listPets.useQuery({
 const query = api.listPets.useLazyQuery()
 
 // Calling fetch() populates the eager query's cache too!
-await query.fetch({ queryParams: { limit: 10 } })
+const result = await query.fetch({ queryParams: { limit: 10 } })
 
-// Both now have the same data
-console.log(pets.value === query.data.value) // true
+// `result` is now in the cache entry that `pets` reads.
+// `query.data` does not update: its key has no query parameters.
 ```
 
 This is useful when:

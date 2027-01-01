@@ -106,6 +106,10 @@ const customQueryClient = new QueryClient({
 const api = createApiClient(axiosInstance, customQueryClient)
 ```
 
+`useQuery` has two library defaults: a `staleTime` of 1 minute, and no retry on a 4xx response with up to 3 retries otherwise. For each of them, an option passed to the hook wins over the client's `defaultOptions.queries`, which wins over the library default. The `defaultQueryClient` that Vue uses without a client sets no default options, so the library defaults apply. `useLazyQuery` handles `staleTime` differently: see [Lazy Queries](./07-lazy-queries.md#cache-behavior).
+
+A client that sets `retry` replaces the whole retry policy, including "no retry on 4xx": with `retry: 3` on the client, a 404 is retried three times. Defaults set with `queryClient.setQueryDefaults(key, ...)` are not looked at, so the library default still wins over them.
+
 ## Manual Cache Control
 
 ### Manual Refetch

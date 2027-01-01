@@ -252,7 +252,7 @@ const fetchAvailability = (params: ApiQueryParams<'getAvailabilityQuery'>) =>
 - No request fires on mount
 - `fetch()` accepts query params at call time and returns `Promise<TResponse>`
 - Result is cached — subsequent calls with the same params use `staleTime: Infinity` by default
-- `data`, `isPending`, `isError` are all reactive and update after each `fetch()`
+- `data`, `isPending`, `isError` are reactive, but follow the query key without query parameters. After `fetch({ queryParams })`, read the value that `fetch()` resolves to
 
 **When to use lazy queries:**
 
