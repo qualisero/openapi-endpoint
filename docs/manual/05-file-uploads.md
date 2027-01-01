@@ -125,18 +125,15 @@ const uploadFile = async () => {
     const formData = new FormData()
     formData.append('file', file.value)
 
-    const uploadMutation = api.uploadDocument.useMutation(
-      {},
-      {
-        axiosOptions: {
-          onUploadProgress: (progressEvent) => {
-            if (progressEvent.total) {
-              uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-            }
-          },
+    const uploadMutation = api.uploadDocument.useMutation({
+      axiosOptions: {
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+          }
         },
       },
-    )
+    })
 
     await uploadMutation.mutateAsync({ data: formData })
   } finally {
@@ -288,18 +285,15 @@ const uploadFile = async () => {
   const formData = new FormData()
   formData.append('file', file.value)
 
-  const uploadMutation = api.uploadDocument.useMutation(
-    {},
-    {
-      onSuccess: () => {
-        file.value = null
-        alert('Upload successful!')
-      },
-      onError: (err) => {
-        error.value = err instanceof Error ? err.message : 'Upload failed'
-      },
+  const uploadMutation = api.uploadDocument.useMutation({
+    onSuccess: () => {
+      file.value = null
+      alert('Upload successful!')
     },
-  )
+    onError: (err) => {
+      error.value = err instanceof Error ? err.message : 'Upload failed'
+    },
+  })
 
   await uploadMutation.mutateAsync({ data: formData })
 }

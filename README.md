@@ -301,13 +301,17 @@ Every mutation has the constant key `[operationId]`. Generated mutations expose 
 
 ```ts
 import { useIsMutating } from '@tanstack/vue-query' // React: '@tanstack/react-query'
+import { computed } from 'vue'
 
 // Any call to this operation, no setup needed
 const anyUpdating = useIsMutating({ mutationKey: api.updatePet.mutationKey })
 
 // One resource: pass the same key on both sides
 const mutationKey = [...api.updatePet.mutationKey, { petId }] // petId is a ref
-const updatePet = api.updatePet.useMutation({ petId }, { mutationKey })
+const updatePet = api.updatePet.useMutation(
+  computed(() => ({ petId: petId.value })),
+  { mutationKey },
+)
 const isUpdating = useIsMutating({ mutationKey })
 ```
 
@@ -465,12 +469,12 @@ The shapes below are Vue's. For React see the [React guide](docs/manual/10-react
 ```typescript
 {
   data: ComputedRef<T | undefined>
-  isLoading: ComputedRef<boolean>
+  isLoading: Ref<boolean>
   error: Ref<AxiosError<TError> | null>
   isEnabled: ComputedRef<boolean>
   queryKey: ComputedRef<unknown[]>
   onLoad: (cb: (data: T) => void) => void
-  refetch: () => Promise<void>
+  refetch: () => Promise<QueryObserverResult<T, AxiosError<TError>>>
 }
 ```
 
@@ -479,7 +483,7 @@ The shapes below are Vue's. For React see the [React guide](docs/manual/10-react
 ```typescript
 {
   data: ComputedRef<AxiosResponse<T> | undefined>
-  isPending: ComputedRef<boolean>
+  isPending: Ref<boolean>
   error: Ref<AxiosError<TError> | null>
   mutate: (vars) => void
   mutateAsync: (vars) => Promise<AxiosResponse>
@@ -501,11 +505,11 @@ import type {
 } from './generated/api-operations'
 
 // ApiResponse - default, ALL fields required
-type PetResponse = ApiResponse<OpType.getPet>
+type PetResponse = ApiResponse<'getPet'>
 // { readonly id: string, name: string, tag: string, status: 'available' | ... }
 
 // ApiResponseStrict - strict mode, only readonly/required fields required
-type PetResponseStrict = ApiResponseStrict<OpType.getPet>
+type PetResponseStrict = ApiResponseStrict<'getPet'>
 // { readonly id: string, name: string, tag?: string, status?: 'available' | ... }
 ```
 

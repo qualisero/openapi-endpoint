@@ -161,8 +161,8 @@ const handleSubmit = async () => {
 <template>
   <form @submit.prevent="handleSubmit">
     <input v-model="name" placeholder="Pet name" />
-    <button type="submit" :disabled="createPet.isPending">
-      {{ createPet.isPending ? 'Creating...' : 'Create Pet' }}
+    <button type="submit" :disabled="createPet.isPending.value">
+      {{ createPet.isPending.value ? 'Creating...' : 'Create Pet' }}
     </button>
   </form>
 </template>

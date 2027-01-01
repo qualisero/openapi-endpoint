@@ -59,10 +59,10 @@ const loadPet = async () => {
 Like `useQuery`, `useLazyQuery` supports reactive path params. The difference is the query won't fire when they change — only when you call `fetch()`:
 
 ```typescript
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const selectedPetId = ref<string>('123')
-const petQuery = api.getPet.useLazyQuery({ petId: selectedPetId })
+const petQuery = api.getPet.useLazyQuery(computed(() => ({ petId: selectedPetId.value })))
 
 // Changing selectedPetId does NOT fire the query
 selectedPetId.value = '456'
@@ -104,7 +104,7 @@ Even though execution is manual, all the reactive state is available:
 const query = api.listPets.useLazyQuery()
 
 // All reactive — updates after each fetch()
-console.log(query.isPending.value) // true while fetching
+console.log(query.isPending.value) // true until there is data or an error
 console.log(query.isSuccess.value) // true after success
 console.log(query.isError.value) // true after error
 console.log(query.error.value) // Error object if failed
@@ -183,13 +183,13 @@ const loadPets = () => query.fetch()
 </script>
 
 <template>
-  <button @click="loadPets" :disabled="query.isPending.value">Load Pets</button>
+  <button @click="loadPets">Load Pets</button>
 
-  <div v-if="query.isError" class="error">
-    {{ query.error?.message }}
+  <div v-if="query.isError.value" class="error">
+    {{ query.error.value?.message }}
   </div>
 
-  <div v-for="pet in query.data" :key="pet.id">
+  <div v-for="pet in query.data.value" :key="pet.id">
     {{ pet.name }}
   </div>
 </template>
@@ -266,20 +266,20 @@ const load = async () => {
 If path params are not resolved, `fetch()` throws:
 
 ```typescript
-const query = api.getPet.useLazyQuery() // No petId provided
+const query = api.getPet.useLazyQuery({ petId: undefined }) // No petId yet
 
 try {
   await query.fetch()
 } catch (error) {
   // Error: Cannot fetch '/pets/{petId}': path parameters not resolved.
-  console.error(error.message)
+  console.error((error as Error).message)
 }
 ```
 
 Use `query.isEnabled` to check:
 
 ```typescript
-const query = api.getPet.useLazyQuery()
+const query = api.getPet.useLazyQuery({ petId: undefined })
 
 const loadPet = async () => {
   if (!query.isEnabled.value) {
@@ -301,7 +301,7 @@ const query = api.listPets.useLazyQuery({
     // ⚠️ Deprecated — see note below
     console.error('Custom error handler:', error)
     // Return fallback data
-    return [{ id: 'fallback', name: 'Fallback' }]
+    return [] // an empty list
   },
   axiosOptions: {
     headers: { 'X-Custom-Header': 'value' },

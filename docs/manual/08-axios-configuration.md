@@ -71,14 +71,11 @@ const { data } = api.listPets.useQuery({
 })
 
 // Mutation timeout
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      timeout: 15000, // 15 seconds for mutations
-    },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    timeout: 15000, // 15 seconds for mutations
   },
-)
+})
 ```
 
 #### Override Base URL
@@ -168,24 +165,21 @@ const { data } = api.listPets.useQuery({
 #### Transform Request
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      transformRequest: [
-        (data, headers) => {
-          // Apply custom transformation
-          const transformed = {
-            ...data,
-            timestamp: Date.now(),
-            clientVersion: '1.0.0',
-          }
-          return JSON.stringify(transformed)
-        },
-      ],
-    },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    transformRequest: [
+      (data, headers) => {
+        // Apply custom transformation
+        const transformed = {
+          ...data,
+          timestamp: Date.now(),
+          clientVersion: '1.0.0',
+        }
+        return JSON.stringify(transformed)
+      },
+    ],
   },
-)
+})
 ```
 
 #### Transform Response
@@ -217,22 +211,19 @@ const { data } = api.listPets.useQuery({
 ```typescript
 const uploadProgress = ref(0)
 
-const uploadMutation = api.uploadFile.useMutation(
-  {},
-  {
-    axiosOptions: {
-      onUploadProgress: (progressEvent) => {
-        if (progressEvent.total) {
-          uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        }
-      },
+const uploadMutation = api.uploadFile.useMutation({
+  axiosOptions: {
+    onUploadProgress: (progressEvent) => {
+      if (progressEvent.total) {
+        uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+      }
     },
   },
-)
+})
 
 // In template
 <template>
-  <div v-if="uploadMutation.isPending">
+  <div v-if="uploadMutation.isPending.value">
     Uploading: {{ uploadProgress }}%
   </div>
 </template>
@@ -243,16 +234,18 @@ const uploadMutation = api.uploadFile.useMutation(
 ```typescript
 const downloadProgress = ref(0)
 
-const { data } = api.downloadFile.useQuery({
-  fileId: '123',
-  axiosOptions: {
-    onDownloadProgress: (progressEvent) => {
-      if (progressEvent.total) {
-        downloadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-      }
+const { data, isPending } = api.downloadFile.useQuery(
+  { fileId: '123' },
+  {
+    axiosOptions: {
+      onDownloadProgress: (progressEvent) => {
+        if (progressEvent.total) {
+          downloadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+        }
+      },
     },
   },
-})
+)
 
 // In template
 <template>
@@ -300,10 +293,8 @@ const { data } = api.listPets.useQuery({
     // Accept 200-299 as success
     validateStatus: (status) => status >= 200 && status < 300,
 
-    // Or custom logic
-    validateStatus: (status) => {
-      return status === 200 || status === 201 || status === 204
-    },
+    // Or custom logic (use one of the two)
+    // validateStatus: (status) => [200, 201, 204].includes(status),
   },
 })
 ```
@@ -413,18 +404,24 @@ const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
-  // Access custom properties
-  if (config.manualErrorHandling) {
+  // Access custom properties (axios does not declare them, so type them here)
+  const { manualErrorHandling, loggingConfig, requestMetadata } = config as typeof config & {
+    manualErrorHandling?: boolean
+    loggingConfig?: { logLevel: string }
+    requestMetadata?: { requestId: string; source: string }
+  }
+
+  if (manualErrorHandling) {
     console.log('Manual error handling enabled')
   }
 
-  if (config.loggingConfig) {
-    console.log(`[${config.loggingConfig.logLevel}] Request to ${config.url}`)
+  if (loggingConfig) {
+    console.log(`[${loggingConfig.logLevel}] Request to ${config.url}`)
   }
 
-  if (config.requestMetadata) {
-    config.headers['X-Request-ID'] = config.requestMetadata.requestId
-    config.headers['X-Request-Source'] = config.requestMetadata.source
+  if (requestMetadata) {
+    config.headers['X-Request-ID'] = requestMetadata.requestId
+    config.headers['X-Request-Source'] = requestMetadata.source
   }
 
   return config
@@ -453,18 +450,15 @@ const { data } = api.listPets.useQuery({
 For mutations, you can set axios options at hook time and override them at call time:
 
 ```typescript
-const createPet = api.createPet.useMutation(
-  {},
-  {
-    axiosOptions: {
-      timeout: 5000,
-      headers: {
-        'X-Setup-Header': 'setup-value',
-        'Content-Type': 'application/json',
-      },
+const createPet = api.createPet.useMutation({
+  axiosOptions: {
+    timeout: 5000,
+    headers: {
+      'X-Setup-Header': 'setup-value',
+      'Content-Type': 'application/json',
     },
   },
-)
+})
 
 // Override at call time
 await createPet.mutateAsync({
@@ -525,20 +519,19 @@ const { data } = api.listPets.useQuery({
 })
 ```
 
-### Reactive Authentication
+### Changing Authentication Token
+
+`axiosOptions` takes a plain object, not a ref or `computed()`. For values that change, use a request interceptor on your axios instance:
 
 ```typescript
 const authToken = ref<string>(getAuthToken())
 
-const { data } = api.listPets.useQuery({
-  axiosOptions: computed(() => ({
-    headers: {
-      Authorization: `Bearer ${authToken.value}`,
-    },
-  })),
+axiosInstance.interceptors.request.use((config) => {
+  config.headers.Authorization = `Bearer ${authToken.value}`
+  return config
 })
 
-// Updates when authToken changes
+// Later requests use the new token
 authToken.value = 'new-token'
 ```
 
@@ -562,15 +555,12 @@ const { data } = api.listPets.useQuery({
 ```typescript
 const includeDebugHeaders = ref(true)
 
-const { data } = api.listPets.useQuery({
-  axiosOptions: computed(() => ({
-    headers: {
-      ...(includeDebugHeaders.value && {
-        'X-Debug-Mode': 'true',
-        'X-Request-ID': generateRequestId(),
-      }),
-    },
-  })),
+axiosInstance.interceptors.request.use((config) => {
+  if (includeDebugHeaders.value) {
+    config.headers['X-Debug-Mode'] = 'true'
+    config.headers['X-Request-ID'] = generateRequestId()
+  }
+  return config
 })
 ```
 
@@ -597,7 +587,7 @@ const { data } = api.listPets.useQuery({
 
 1. **Use axiosOptions sparingly** - Most configuration should be done at the axios instance level (during `createApiClient`)
 
-2. **Prefer reactive values** - Use `computed()` or `ref()` for values that need to update reactively
+2. **`axiosOptions` is not reactive** - Pass a plain object, and use an axios interceptor for values that change
 
 3. **Don't duplicate authentication** - Set authentication headers globally in the axios instance, per-request only when needed
 
@@ -614,11 +604,18 @@ const { data } = api.listPets.useQuery({
 ## Complete Example
 
 ```typescript
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { api } from './api/init'
+import { axiosInstance } from './api/axios'
 
 // Authentication token (reactive)
 const authToken = ref(localStorage.getItem('authToken') || '')
+
+axiosInstance.interceptors.request.use((config) => {
+  config.headers.Authorization = `Bearer ${authToken.value}`
+  config.headers['X-Request-ID'] = generateRequestId()
+  return config
+})
 
 // Upload progress
 const uploadProgress = ref(0)
@@ -636,13 +633,7 @@ const {
   isLoading,
   error,
 } = api.listPets.useQuery({
-  axiosOptions: computed(() => ({
-    // Authentication
-    headers: {
-      Authorization: `Bearer ${authToken.value}`,
-      'X-Request-ID': generateRequestId(),
-    },
-
+  axiosOptions: {
     // Timeout
     timeout: 5000,
 
@@ -673,53 +664,45 @@ const {
         includeTiming: true,
       },
     }),
-  })),
+  },
 })
 
 // Mutation with full axios configuration
-const uploadMutation = api.uploadFile.useMutation(
-  {},
-  {
-    axiosOptions: {
-      // Authentication
-      headers: {
-        Authorization: `Bearer ${authToken.value}`,
-      },
+const uploadMutation = api.uploadFile.useMutation({
+  axiosOptions: {
+    // Longer timeout for uploads
+    timeout: 60000, // 60 seconds
 
-      // Longer timeout for uploads
-      timeout: 60000, // 60 seconds
-
-      // Upload progress
-      onUploadProgress: (progressEvent) => {
-        if (progressEvent.total) {
-          uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        }
-      },
-
-      // Request cancellation
-      signal: controller.signal,
-
-      // Custom retry strategy
-      customRetryStrategy: {
-        maxRetries: 3,
-        backoffFactor: 2,
-        retryableStatuses: [408, 429, 500, 502, 503, 504],
-      },
+    // Upload progress
+    onUploadProgress: (progressEvent) => {
+      if (progressEvent.total) {
+        uploadProgress.value = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+      }
     },
 
-    // Success handler
-    onSuccess: (data) => {
-      console.log('Upload successful:', data)
-      uploadProgress.value = 0
-    },
+    // Request cancellation
+    signal: controller.signal,
 
-    // Error handler
-    onError: (error) => {
-      console.error('Upload failed:', error)
-      uploadProgress.value = 0
+    // Custom retry strategy
+    customRetryStrategy: {
+      maxRetries: 3,
+      backoffFactor: 2,
+      retryableStatuses: [408, 429, 500, 502, 503, 504],
     },
   },
-)
+
+  // Success handler
+  onSuccess: (data) => {
+    console.log('Upload successful:', data)
+    uploadProgress.value = 0
+  },
+
+  // Error handler
+  onError: (error) => {
+    console.error('Upload failed:', error)
+    uploadProgress.value = 0
+  },
+})
 
 const handleUpload = async (file: File) => {
   const formData = new FormData()
